@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Churn Simulator | ChurnGuard AI{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <span class="eyebrow-tag">19-FEATURE TELECOM INFERENCE</span>
+        <h1 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 28px; margin: 0;">
+            Subscriber Churn &amp; Revenue Simulator
+        </h1>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn-cyber-secondary" data-fill-preset="loyal">Load Loyal Customer</button>
+        <button type="button" class="btn-cyber-secondary" data-fill-preset="churn_risk" style="border-color: #fb7185; color: #fb7185;">Load High-Risk Customer</button>
+    </div>
+</div>
+
+<div class="cyber-card">
+    <form id="churnPredictionForm">
+        <div class="form-field" style="max-width: 320px;">
+            <label for="customer_ref">Customer ID</label>
+            <input type="text" id="customer_ref" name="customer_ref" class="cyber-input" value="CUST-9041" required>
+        </div>
+
+        <div class="features-4-grid">
+            {% for field in feature_columns %}
+            <div class="form-field mb-0">
+                <label for="{{ field }}">{{ feature_labels.get(field, field) }}</label>
+                {% if field in categorical_options %}
+                <select id="{{ field }}" name="{{ field }}" class="cyber-input" required>
+                    {% for opt_val, opt_label in categorical_options[field] %}
+                    <option value="{{ opt_val }}">{{ opt_label }}</option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <input type="number" id="{{ field }}" name="{{ field }}" class="cyber-input" step="any" min="0" placeholder="0" required>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="predictionMessage" class="form-msg"></div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="reset" class="btn-cyber-secondary">Reset</button>
+            <button type="submit" class="btn-cyber-primary"><i class="bi bi-cpu"></i> Calculate Churn &amp; Revenue Risk</button>
+        </div>
+    </form>
+
+    <div id="predictionResult" class="cyber-card mt-4" style="border-color: var(--cyan-bright);" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="eyebrow-tag">AI PREDICTION OUTPUT</span>
+                <h2 id="resultPrediction" style="font-weight: 800; margin: 0;"></h2>
+                <p id="resultRecommendation" class="mt-2 mb-0" style="color: var(--text-sub);"></p>
+            </div>
+            <div class="text-end">
+                <small style="color: var(--text-muted);">CHURN PROBABILITY</small>
+                <div id="resultScore" class="kpi-value" style="color: var(--cyan-bright);"></div>
+                <small class="mono" style="color: #fb7185;">At Risk: <span id="resultRevRisk"></span></small>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3" style="border-top: 1px solid var(--border-subtle);">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="btnTakeAction" class="btn-cyber-primary"><i class="bi bi-gift"></i> Take Action (Send Retention Offer)</button>
+                <button type="button" id="btnWatchManually" class="btn-cyber-secondary" style="border-color: #fbbf24; color: #fbbf24;"><i class="bi bi-eye"></i> Watch Manually</button>
+            </div>
+            <a id="resultLink" href="#" style="color: var(--cyan-bright); font-weight: 700;">Open Dossier <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div id="decisionFeedback" class="form-msg"></div>
+    </div>
+</div>
+
+{% endblock %}

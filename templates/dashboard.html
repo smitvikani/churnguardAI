@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Customer Risk & Revenue Dashboard | ChurnGuard AI{% endblock %}
+{% block content %}
+
+<div class="q-topbar-strip mb-4">
+    <div>
+        <span class="q-eyebrow"><i class="bi bi-broadcast-pin"></i> CUSTOMER RISK &amp; REVENUE TELEMETRY</span>
+        <h1 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 26px; margin: 0;">
+            Revenue at Risk &amp; Retention Command
+        </h1>
+        <p style="color: var(--text-soft); font-size: 12.5px; margin: 3px 0 0;">
+            Active Dataset: <strong class="mono" style="color: var(--emerald-bright);">data/raw/{{ active_dataset or 'Telco-Customer-Churn-2000.csv' }}</strong>
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button id="resyncDataBtn" class="btn-q-secondary"><i class="bi bi-arrow-repeat"></i> Sync CSV</button>
+        <a href="/export" class="btn-q-secondary"><i class="bi bi-download"></i> Export CSV</a>
+        <a href="/predict" class="btn-q-primary"><i class="bi bi-plus-lg"></i> Simulate Customer</a>
+    </div>
+</div>
+
+<!-- 4 KPI CARDS -->
+<div class="kpi-4-grid">
+    <div class="q-card tilt-3d" style="border-color: rgba(244, 63, 94, 0.45);">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="q-eyebrow" style="color: #fb7185;">MONTHLY REVENUE AT RISK</span>
+                <div class="kpi-value" style="color: #fb7185;">${{ "{:,.0f}".format(stats.monthly_rev_at_risk) }}</div>
+            </div>
+            <div class="q-kpi-icon" style="background: rgba(244,63,94,0.16); color: #fb7185;"><i class="bi bi-graph-down-arrow"></i></div>
+        </div>
+        <small class="mono" style="color: var(--text-dim);">Annual Exposure: ${{ "{:,.0f}".format(stats.annual_rev_at_risk) }}/yr</small>
+    </div>
+
+    <div class="q-card tilt-3d" style="border-color: rgba(245, 158, 11, 0.45);">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="q-eyebrow" style="color: #fbbf24;">HIGH-RISK CUSTOMERS</span>
+                <div class="kpi-value" style="color: #fbbf24;">{{ stats.high_risk }}</div>
+            </div>
+            <div class="q-kpi-icon" style="background: rgba(245,158,11,0.16); color: #fbbf24;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        </div>
+        <small class="mono" style="color: var(--text-dim);">{{ stats.churn }} Churn Risk / {{ stats.total }} Total</small>
+    </div>
+
+    <div class="q-card tilt-3d" style="border-color: rgba(16, 185, 129, 0.45);">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="q-eyebrow">REVENUE SAVED (OFFERS)</span>
+                <div class="kpi-value" style="color: #34d399;">${{ "{:,.0f}".format(stats.saved_monthly_rev) }}</div>
+            </div>
+            <div class="q-kpi-icon" style="background: rgba(16,185,129,0.16); color: #34d399;"><i class="bi bi-shield-check"></i></div>
+        </div>
+        <small class="mono" style="color: var(--text-dim);">Protected Monthly Recurring Bill</small>
+    </div>
+
+    <div class="q-card tilt-3d" style="border-color: rgba(139, 92, 246, 0.45);">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="q-eyebrow" style="color: #a78bfa;">PORTFOLIO AVG RISK</span>
+                <div class="kpi-value" style="color: #a78bfa;">{{ stats.avg_risk }}%</div>
+            </div>
+            <div class="q-kpi-icon" style="background: rgba(139,92,246,0.16); color: #a78bfa;"><i class="bi bi-speedometer2"></i></div>
+        </div>
+        <small class="mono" style="color: var(--text-dim);">Total Cohort MRR: ${{ "{:,.0f}".format(stats.total_mrr) }}</small>
+    </div>
+</div>
+
+<!-- INTERACTIVE CHARTS ROW -->
+<div class="charts-2-grid mb-4">
+    <div class="q-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="q-eyebrow">CONTRACT REVENUE EXPOSURE</span>
+                <h5 class="mb-0" style="font-weight: 700;">Monthly Revenue at Risk vs. Protected by Contract</h5>
+            </div>
+            <span class="mono" style="font-size: 11px; color: var(--emerald-bright);">LIVE MRR ($)</span>
+        </div>
+        <div style="position: relative; width: 100%; height: 270px;">
+            <canvas id="contractRevenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="q-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="q-eyebrow" style="color: #a78bfa;">SUBSCRIBER RISK TIERS</span>
+                <h5 class="mb-0" style="font-weight: 700;">Churn Propensity Split</h5>
+            </div>
+            <span class="mono" style="font-size: 11px; color: var(--text-dim);">{{ stats.total }} ACCOUNTS</span>
+        </div>
+        <div style="position: relative; width: 100%; height: 220px; max-width: 240px; margin: 0 auto;">
+            <canvas id="riskTierDoughnutChart"></canvas>
+        </div>
+        <div class="d-flex justify-content-center gap-3 mt-3 mono" style="font-size: 11px;">
+            <span style="color: #fb7185;">● High ({{ stats.high_risk }})</span>
+            <span style="color: #fbbf24;">● Medium ({{ stats.medium_risk }})</span>
+            <span style="color: #34d399;">● Low ({{ stats.low_risk }})</span>
+        </div>
+    </div>
+</div>
+
+<!-- 3 AI RETENTION PLAYBOOKS -->
+<div class="playbook-3-grid">
+    <div class="q-card tilt-3d">
+        <span class="badge-risk-high">PLAYBOOK 01 · CONTRACT LOCK</span>
+        <h5 class="mt-2 mb-1" style="font-weight: 700;">Month-to-Month Conversion</h5>
+        <p style="color: var(--text-soft); font-size: 12.5px; margin-bottom: 8px;">Offer a <strong>15% loyalty discount</strong> to Fiber Optic monthly subscribers to lock into a 1-Year contract.</p>
+        <span class="mono" style="font-size: 11px; color: #34d399;">EST. IMPACT: -42% CHURN RATE</span>
+    </div>
+    <div class="q-card tilt-3d">
+        <span class="badge-risk-medium">PLAYBOOK 02 · ADD-ON BUNDLE</span>
+        <h5 class="mt-2 mb-1" style="font-weight: 700;">Free Tech Support &amp; Security</h5>
+        <p style="color: var(--text-soft); font-size: 12.5px; margin-bottom: 8px;">Grant 90-day free <strong>TechSupport &amp; OnlineSecurity</strong> to high-bill accounts lacking protection.</p>
+        <span class="mono" style="font-size: 11px; color: #34d399;">EST. IMPACT: -29% CHURN RATE</span>
+    </div>
+    <div class="q-card tilt-3d">
+        <span class="badge-risk-low">PLAYBOOK 03 · BILLING FRICTION</span>
+        <h5 class="mt-2 mb-1" style="font-weight: 700;">Auto-Pay $5/mo Bill Credit</h5>
+        <p style="color: var(--text-soft); font-size: 12.5px; margin-bottom: 8px;">Incentivize manual <strong>Electronic Check</strong> payers to enroll in automatic Bank/Card billing.</p>
+        <span class="mono" style="font-size: 11px; color: #34d399;">EST. IMPACT: -24% CHURN RATE</span>
+    </div>
+</div>
+
+<!-- PRIORITY RETENTION TABLE -->
+<div class="q-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="q-eyebrow">PRIORITY RETENTION QUEUE</span>
+            <h5 class="mb-0" style="font-weight: 700;">Highest Revenue-at-Risk Subscribers &amp; AI Recommendations</h5>
+        </div>
+        <a href="/customers" style="color: var(--emerald-bright); font-weight: 700; font-size: 13px;">View All {{ stats.total }} Customers <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="table-responsive">
+        <table class="q-table">
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Contract / Tenure</th>
+                    <th>Monthly &amp; Annual Risk</th>
+                    <th>Churn Risk</th>
+                    <th>AI Retention Recommendation</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in customers %}
+                <tr>
+                    <td class="mono" style="font-weight: 700; color: #fff;">{{ item.customer_ref }}</td>
+                    <td>{{ item.contract }} · <span style="color: var(--text-dim);">{{ item.tenure }}m</span></td>
+                    <td class="mono">
+                        <strong style="color: #fb7185;">${{ "%.2f"|format(item.monthly_charges) }}/mo</strong>
+                        <small class="d-block" style="color: var(--text-dim);">${{ "%.0f"|format(item.annual_exposure) }}/yr</small>
+                    </td>
+                    <td><span class="badge-risk-{{ item.risk_level|lower }} mono">{{ "%.1f"|format(item.churn_probability * 100) }}% {{ item.risk_level }}</span></td>
+                    <td style="max-width: 340px; font-size: 12px; color: var(--text-soft);">{{ item.recommendation }}</td>
+                    <td><span class="mono" style="font-size: 11.5px;">{{ item.case_status }}</span></td>
+                    <td><a href="/customers/{{ item.id }}" class="btn-q-secondary" style="padding: 6px 12px; font-size: 11.5px;">Inspect <i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- DIRECT CHART.JS LOADER & RENDERER -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js failed to load from CDN.");
+        return;
+    }
+
+    const cData = {{ chart_data | tojson }};
+    const barEl = document.getElementById("contractRevenueChart");
+    if (barEl) {
+        new Chart(barEl, {
+            type: "bar",
+            data: {
+                labels: cData.contracts || ["Month-to-month", "One year", "Two year"],
+                datasets: [
+                    {
+                        label: "Monthly Revenue at Risk ($)",
+                        data: cData.at_risk_mrr || [0, 0, 0],
+                        backgroundColor: "rgba(251, 113, 133, 0.85)",
+                        borderColor: "#fb7185",
+                        borderWidth: 1.5,
+                        borderRadius: 8
+                    },
+                    {
+                        label: "Protected Monthly Revenue ($)",
+                        data: cData.protected_mrr || [0, 0, 0],
+                        backgroundColor: "rgba(52, 211, 153, 0.80)",
+                        borderColor: "#34d399",
+                        borderWidth: 1.5,
+                        borderRadius: 8
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: "#cbd5e1", usePointStyle: true, padding: 16 }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#94a3b8" },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: "#94a3b8",
+                            callback: function (value) { return "$" + value.toLocaleString(); }
+                        },
+                        grid: { color: "rgba(255,255,255,0.07)" }
+                    }
+                }
+            }
+        });
+    }
+
+    const pieEl = document.getElementById("riskTierDoughnutChart");
+    if (pieEl) {
+        new Chart(pieEl, {
+            type: "doughnut",
+            data: {
+                labels: ["High Risk", "Medium Risk", "Low Risk"],
+                datasets: [{
+                    data: cData.risk_split || [{{ stats.high_risk }}, {{ stats.medium_risk }}, {{ stats.low_risk }}],
+                    backgroundColor: ["#fb7185", "#fbbf24", "#34d399"],
+                    borderColor: "#0a0e1f",
+                    borderWidth: 3,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "74%",
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}

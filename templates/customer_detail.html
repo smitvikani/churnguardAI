@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dossier {{ customer.customer_ref }} | ChurnGuard AI{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <span class="eyebrow-tag">SUBSCRIBER RETENTION DOSSIER</span>
+        <h1 style="font-weight: 800; margin: 0;">{{ customer.customer_ref }} (#CG-{{ customer.id }})</h1>
+    </div>
+    <a href="/customers" class="btn-cyber-secondary"><i class="bi bi-arrow-left"></i> Back to Ledger</a>
+</div>
+
+<div class="playbook-3-grid" style="grid-template-columns: 1fr 1.3fr;">
+    <div class="cyber-card text-center">
+        <span class="eyebrow-tag">CHURN PROPENSITY SCORE</span>
+        <div class="kpi-value" style="font-size: 46px; color: {% if customer.predicted_class == 1 %}#fb7185{% else %}#34d399{% endif %};">
+            {{ "%.2f"|format(customer.churn_probability * 100) }}%
+        </div>
+        <span class="badge-risk-{{ customer.risk_level|lower }}">{{ customer.risk_level }} Risk</span>
+        <div class="mt-4 pt-3 text-start" style="border-top: 1px solid var(--border-subtle);">
+            <div class="d-flex justify-content-between py-2">
+                <span style="color: var(--text-muted);">Monthly Bill Exposure</span>
+                <strong class="mono text-danger">${{ "%.2f"|format(customer.monthly_charges) }}/mo</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+                <span style="color: var(--text-muted);">Annual Revenue at Risk</span>
+                <strong class="mono text-warning">${{ "%.2f"|format(customer.annual_exposure) }}/yr</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="cyber-card">
+        <span class="eyebrow-tag">AI RETENTION RECOMMENDATION &amp; ACTION</span>
+        <p style="font-size: 14px; color: #fff; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); padding: 14px; border-radius: 12px;">
+            <i class="bi bi-lightbulb text-warning"></i> {{ customer.recommendation }}
+        </p>
+
+        <div class="my-3">
+            <span style="color: var(--text-muted);">Current Status:</span>
+            <strong id="currentCaseStatusBadge" class="mono ms-2" style="color: var(--cyan-bright);">{{ customer.case_status }}</strong>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn-cyber-primary quick-status-btn" data-tx-id="{{ customer.id }}" data-status="Action Taken (Retention Offer)">
+                <i class="bi bi-gift"></i> Take Action (Send Retention Offer)
+            </button>
+            <button type="button" class="btn-cyber-secondary quick-status-btn" data-tx-id="{{ customer.id }}" data-status="Manual Watchlist" style="border-color: #fbbf24; color: #fbbf24;">
+                <i class="bi bi-eye"></i> Watch Manually
+            </button>
+        </div>
+        <div id="statusUpdateMsg" class="form-msg"></div>
+    </div>
+</div>
+
+<div class="cyber-card">
+    <span class="eyebrow-tag">19 TELECOM PROFILE FEATURES</span>
+    <div class="features-4-grid mt-2">
+        {% for k, v in features.items() %}
+        <div style="padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);">
+            <small style="display: block; color: var(--text-muted); font-size: 10.5px;">{{ feature_labels.get(k, k) }}</small>
+            <strong class="mono" style="font-size: 12.5px;">{{ v }}</strong>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
