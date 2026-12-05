@@ -1,61 +1,138 @@
 {% extends "base.html" %}
-{% block title %}Customer Ledger | ChurnGuard AI{% endblock %}
-{% block content %}
+{% block title %}Customers | ChurnGuard AI{% endblock %}
 
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+{% block content %}
+<div class="dash-top">
     <div>
-        <span class="eyebrow-tag">SUBSCRIBER RETENTION LEDGER</span>
-        <h1 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 28px; margin: 0;">All Evaluated Customers</h1>
+        <h2>Customers</h2>
+        <p>Search every account, inspect health trends, and deploy retention offers in one click.</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/export" class="btn-cyber-secondary"><i class="bi bi-download"></i> Export CSV</a>
-        <a href="/predict" class="btn-cyber-primary"><i class="bi bi-plus-lg"></i> New Simulation</a>
+        <a href="/export" class="btn-frosted-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+        <a href="/predict" class="btn-indigo-sm"><i class="bi bi-plus-lg me-1"></i>New Prediction</a>
     </div>
 </div>
 
-<div class="cyber-card">
-    <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
-        <input type="text" id="transactionSearch" class="cyber-input" style="max-width: 340px;" placeholder="Search Customer ID, contract, or status...">
-        <select id="riskFilter" class="cyber-input" style="max-width: 200px;">
-            <option value="">All Risk Tiers</option>
-            <option value="high">High Risk</option>
-            <option value="medium">Medium Risk</option>
-            <option value="low">Low Risk</option>
-        </select>
+<!-- 2-COLUMN SPLIT LAYOUT -->
+<div class="cust-split-grid">
+    <!-- LEFT: SEARCH, STATUS FILTERS & CUSTOMER LIST -->
+    <div class="glass-panel cust-list-panel">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <input type="text" id="custSearchInput" class="p-input flex-grow-1" placeholder="Search customers...">
+            <select id="custRiskSelect" class="p-input" style="max-width: 140px;">
+                <option value="">All Risk</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+            </select>
+        </div>
+
+        <div class="filter-bar mb-3">
+            <button type="button" class="f-pill active" data-status-filter="">All</button>
+            <button type="button" class="f-pill" data-status-filter="open">Open</button>
+            <button type="button" class="f-pill" data-status-filter="action taken">Saved</button>
+            <button type="button" class="f-pill" data-status-filter="watchlist">Watchlist</button>
+        </div>
+
+        <div class="table-responsive" style="max-height: 540px; overflow-y: auto;">
+            <table class="clean-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Risk</th>
+                        <th>Revenue / yr</th>
+                    </tr>
+                </thead>
+                <tbody id="custListBody">
+                    {% for item in customers %}
+                    {% set health = (100 - (item.churn_probability * 100)) | round(0) | int %}
+                    <tr class="cust-select-row {% if loop.first %}active{% endif %}"
+                        data-id="{{ item.id }}"
+                        data-ref="{{ item.customer_ref }}"
+                        data-contract="{{ item.contract }}"
+                        data-risk="{{ item.risk_level }}"
+                        data-risk-lower="{{ item.risk_level|lower }}"
+                        data-annual="${{ '{:,.0f}'.format(item.annual_exposure) }}"
+                        data-monthly="${{ '%.2f'|format(item.monthly_charges) }}/mo"
+                        data-health="{{ [8, health]|max }}"
+                        data-prob="{{ '%.1f'|format(item.churn_probability * 100) }}%"
+                        data-status="{{ item.case_status }}"
+                        data-status-lower="{{ item.case_status|lower }}"
+                        data-rec="{{ item.recommendation }}">
+                        <td>
+                            <div class="fw-bold text-dark">{{ item.customer_ref }}</div>
+                            <small class="text-muted">{{ item.contract }}</small>
+                        </td>
+                        <td>
+                            <span class="risk-tag tag-{{ item.risk_level|lower }}">{{ item.risk_level }}</span>
+                        </td>
+                        <td class="mono fw-bold">${{ "{:,.0f}".format(item.annual_exposure) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-4">No customers found. Run a prediction or sync CSV.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="cyber-table">
-            <thead>
-                <tr>
-                    <th>Record</th>
-                    <th>Customer ID</th>
-                    <th>Contract</th>
-                    <th>Monthly Bill</th>
-                    <th>Annual Exposure</th>
-                    <th>Churn %</th>
-                    <th>Risk Tier</th>
-                    <th>Status</th>
-                    <th>Inspect</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in customers %}
-                <tr class="transaction-row" data-risk="{{ item.risk_level|lower }}">
-                    <td class="mono" style="color: var(--cyan-bright);">#CG-{{ item.id }}</td>
-                    <td class="mono" style="font-weight: 700;">{{ item.customer_ref }}</td>
-                    <td>{{ item.contract }}</td>
-                    <td class="mono">${{ "%.2f"|format(item.monthly_charges) }}</td>
-                    <td class="mono" style="color: {% if item.predicted_class == 1 %}#fb7185{% else %}#34d399{% endif %};">${{ "%.0f"|format(item.annual_exposure) }}/yr</td>
-                    <td class="mono">{{ "%.2f"|format(item.churn_probability * 100) }}%</td>
-                    <td><span class="badge-risk-{{ item.risk_level|lower }}">{{ item.risk_level }}</span></td>
-                    <td class="mono" style="font-size: 11.5px;">{{ item.case_status }}</td>
-                    <td><a href="/customers/{{ item.id }}" class="btn-cyber-secondary" style="padding: 5px 10px; font-size: 11px;">Open</a></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <!-- RIGHT: LIVE CUSTOMER DETAIL INSPECTOR -->
+    <div class="glass-panel cust-detail-panel tilt-3d">
+        {% if customers %}
+        {% set first = customers[0] %}
+        <div id="custDetailBox">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h3 id="detRef" class="fw-extrabold mb-2" style="font-size: 22px;">{{ first.customer_ref }}</h3>
+                    <span id="detRiskBadge" class="risk-tag tag-{{ first.risk_level|lower }} mb-2">{{ first.risk_level }} risk</span>
+                </div>
+                <button type="button" id="copyOutreachBtn" class="btn-frosted-sm" title="Copy retention message">
+                    <i class="bi bi-clipboard-check me-1"></i>Copy Offer
+                </button>
+            </div>
+
+            <p id="detPlanLine" class="panel-sub mt-2 mb-3">
+                {{ first.contract }} · <span id="detStatusText">{{ first.case_status }}</span>
+            </p>
+
+            <div class="mb-3">
+                <span class="kpi-lbl">Annual revenue</span>
+                <div id="detAnnual" class="kpi-num mono" style="font-size: 32px;">${{ "{:,.0f}".format(first.annual_exposure) }}</div>
+                <small id="detMonthly" class="text-muted mono">${{ "%.2f"|format(first.monthly_charges) }}/mo · Churn risk: {{ "%.1f"|format(first.churn_probability * 100) }}%</small>
+            </div>
+
+            <div class="mb-3">
+                <span class="kpi-lbl d-block mb-2">Health score, 8 weeks</span>
+                <div style="height: 120px; width: 100%;">
+                    <canvas id="custHealthSparkline"></canvas>
+                </div>
+            </div>
+
+            <div class="next-step-box mb-3">
+                <strong>Next step:</strong>
+                <span id="detRec">{{ first.recommendation }}</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="quickApplyOfferBtn" class="btn-indigo-sm" data-record-id="{{ first.id }}">
+                    <i class="bi bi-check2-circle me-1"></i>Apply Offer
+                </button>
+                <button type="button" id="quickWatchBtn" class="btn-frosted-sm" data-record-id="{{ first.id }}">
+                    <i class="bi bi-eye me-1"></i>Watchlist
+                </button>
+                <a id="detFullLink" href="/customers/{{ first.id }}" class="btn-frosted-sm">
+                    Full Profile <i class="bi bi-arrow-up-right ms-1"></i>
+                </a>
+            </div>
+            <div id="quickOfferMsg" class="mt-2 fw-semibold" style="font-size: 12.5px;"></div>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <p>Select a customer from the left list to inspect details.</p>
+        </div>
+        {% endif %}
     </div>
 </div>
-
 {% endblock %}

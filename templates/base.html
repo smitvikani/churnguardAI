@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}ChurnGuard AI | Revenue &amp; Customer Risk OS{% endblock %}</title>
+    <title>{% block title %}ChurnGuard AI{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
     <script>
         window.CSRF_TOKEN = {{ (csrf_token | default("")) | tojson }};
@@ -14,62 +14,40 @@
 </head>
 <body>
 
-<canvas id="bg-3d-canvas"></canvas>
+<!-- Welcome Page Jevu Animated Aurora + Dot Grid + 3D Orbs Background -->
+<div class="aurora-bg-layer">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+</div>
+<div class="dot-grid-overlay"></div>
+<div id="bg-3d-stage"></div>
 
 {% if request.session.get('user_id') and request.url.path not in ['/login', '/register', '/'] %}
-<div class="quantum-shell">
-    <aside class="quantum-sidebar">
-        <a href="/dashboard" class="q-brand">
-            <div class="q-brand-badge"><i class="bi bi-shield-shaded"></i></div>
-            <div>
-                <h4>ChurnGuard <span>AI</span></h4>
-                <small>RETENTION COMMAND OS</small>
-            </div>
+<div class="app-top-shell">
+    <!-- TOP FLOATING GLASS NAVIGATION BAR -->
+    <header class="top-glass-nav">
+        <a href="/dashboard" class="brand-mark">
+            <span class="brand-gem"></span>
+            <span>ChurnGuard</span>
         </a>
 
-        <span class="q-nav-caption">ANALYTICS &amp; RISK</span>
-        <nav class="q-nav-list">
-            <a href="/dashboard" class="q-nav-item {% if request.url.path == '/dashboard' %}active{% endif %}">
-                <i class="bi bi-grid-1x2-fill"></i>
-                <span>Risk &amp; Revenue Hub</span>
-            </a>
-            <a href="/predict" class="q-nav-item {% if request.url.path == '/predict' %}active{% endif %}">
-                <i class="bi bi-cpu-fill"></i>
-                <span>Churn Simulator</span>
-            </a>
-            <a href="/customers" class="q-nav-item {% if request.url.path.startswith('/customers') %}active{% endif %}">
-                <i class="bi bi-people-fill"></i>
-                <span>Customer Ledger</span>
-            </a>
+        <nav class="top-nav-pills">
+            <a href="/dashboard" class="top-link {% if request.url.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+            <a href="/predict" class="top-link {% if request.url.path == '/predict' %}active{% endif %}">Prediction</a>
+            <a href="/customers" class="top-link {% if request.url.path.startswith('/customers') %}active{% endif %}">Customers</a>
+            <a href="/revenue-at-risk" class="top-link {% if request.url.path == '/revenue-at-risk' %}active{% endif %}">Revenue at risk</a>
         </nav>
 
-        <div class="q-sidebar-bottom">
-            <div class="q-engine-status mb-2">
-                <i class="bi bi-database-check text-success"></i>
-                <div>
-                    <strong>Supabase Cloud</strong>
-                    <small>RF-19D Model Active</small>
-                </div>
-                <span class="pulse-dot"></span>
-            </div>
-
-            <div class="q-user-pill">
-                <div class="d-flex align-items-center gap-2">
-                    <div class="q-avatar">{{ request.session.get('username', 'A')[0]|upper }}</div>
-                    <div>
-                        <strong class="mono d-block" style="font-size: 12px;">{{ request.session.get('username') }}</strong>
-                        <small style="font-size: 10px; color: var(--emerald-bright);">Retention Analyst</small>
-                    </div>
-                </div>
-            </div>
-
-            <button id="logoutBtn" class="btn-q-secondary w-100" style="border-color: rgba(244,63,94,0.4); color: #fb7185;">
-                <i class="bi bi-box-arrow-left"></i> Sign Out
-            </button>
+        <div class="top-nav-right">
+            <span class="user-chip"><i class="bi bi-person-circle me-1"></i>{{ request.session.get('username', 'Analyst') }}</span>
+            <button id="logoutBtn" class="btn-logout-pill">Log out</button>
         </div>
-    </aside>
+    </header>
 
-    <main class="quantum-main">
+    <!-- MAIN CONTENT -->
+    <main class="app-top-main">
         {% block content %}{% endblock %}
     </main>
 </div>

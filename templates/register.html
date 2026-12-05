@@ -1,36 +1,316 @@
-{% extends "base.html" %}
-{% block title %}Create Account | ChurnGuard AI{% endblock %}
-{% block content %}
-<div class="q-auth-wrap">
-    <div class="q-auth-card tilt-3d">
-        <span class="q-eyebrow">NEW ANALYST ACCOUNT</span>
-        <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; margin-bottom: 6px;">Create Workspace</h2>
-        <p style="color: var(--text-dim); font-size: 12.5px; margin-bottom: 20px;">Auto-scores Telco-Customer-Churn-2000.csv upon sign-in.</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | ChurnGuard AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+    <script>
+        window.CSRF_TOKEN = {{ (csrf_token | default("")) | tojson }};
+    </script>
+    <style>
+        body.auth-aurora-body {
+            background: #eef4ff;
+            position: relative;
+            overflow-x: hidden;
+        }
+        .aurora-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background: linear-gradient(135deg, #e0ecff 0%, #e6faf6 48%, #f3e8ff 82%, #fff0e6 100%);
+        }
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: 0.72;
+            will-change: transform;
+        }
+        .blob-1 { width: 540px; height: 540px; top: -140px; left: -120px; background: radial-gradient(circle, #93c5fd 0%, #c7d2fe 60%, transparent 100%); animation: driftA 16s ease-in-out infinite alternate; }
+        .blob-2 { width: 500px; height: 500px; top: -100px; right: -100px; background: radial-gradient(circle, #5eead4 0%, #a5f3fc 60%, transparent 100%); animation: driftB 18s ease-in-out infinite alternate; }
+        .blob-3 { width: 480px; height: 480px; bottom: -140px; left: 22%; background: radial-gradient(circle, #d8b4fe 0%, #fbcfe8 60%, transparent 100%); animation: driftC 20s ease-in-out infinite alternate; }
+        .blob-4 { width: 460px; height: 460px; bottom: -120px; right: 8%; background: radial-gradient(circle, #fed7aa 0%, #fecdd3 60%, transparent 100%); animation: driftA 22s ease-in-out infinite alternate-reverse; }
 
-        <form id="registerForm">
-            <div class="mb-3">
-                <label class="d-block mb-1" style="font-size: 11.5px; color: var(--text-soft);">Username</label>
-                <input type="text" id="username" name="username" class="q-input" placeholder="Choose username" required>
-            </div>
-            <div class="mb-3">
-                <label class="d-block mb-1" style="font-size: 11.5px; color: var(--text-soft);">Email</label>
-                <input type="email" id="email" name="email" class="q-input" placeholder="analyst@telecom.com" required>
-            </div>
-            <div class="mb-3">
-                <label class="d-block mb-1" style="font-size: 11.5px; color: var(--text-soft);">Password (min 8 chars)</label>
-                <input type="password" id="password" name="password" class="q-input" placeholder="Create password" required>
-            </div>
-            <div class="mb-3">
-                <label class="d-block mb-1" style="font-size: 11.5px; color: var(--text-soft);">Confirm Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" class="q-input" placeholder="Repeat password" required>
-            </div>
-            <div id="authMessage" class="form-msg"></div>
-            <button type="submit" class="btn-q-primary w-100 mt-2">Create Account <i class="bi bi-check-lg"></i></button>
-        </form>
+        @keyframes driftA { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(70px, 50px) scale(1.12); } }
+        @keyframes driftB { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-65px, 60px) scale(1.14); } }
+        @keyframes driftC { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(55px, -55px) scale(1.1); } }
 
-        <div class="text-center mt-4" style="font-size: 12.5px; color: var(--text-soft);">
-            Already have an account? <a href="/login" style="color: var(--emerald-bright); font-weight: 700;">Sign In</a>
+        .dot-grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(91, 110, 245, 0.16) 1px, transparent 1px);
+            background-size: 28px 28px;
+            mask-image: radial-gradient(circle at 50% 45%, black 45%, transparent 95%);
+            -webkit-mask-image: radial-gradient(circle at 50% 45%, black 45%, transparent 95%);
+        }
+        #auth-3d-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .auth-stage { position: relative; z-index: 5; }
+        .auth-feature-pills { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; max-width: 390px; }
+        .auth-mini-pill {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px;
+            background: rgba(255, 255, 255, 0.58); backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(255, 255, 255, 0.85); box-shadow: 0 12px 28px rgba(30, 41, 59, 0.06);
+        }
+        .pill-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
+        .pw-wrap { position: relative; }
+        .pw-toggle-btn {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; color: #64748b; cursor: pointer; font-size: 16px; padding: 2px 4px;
+        }
+        .pw-toggle-btn:hover { color: var(--indigo); }
+        .pw-strength-track {
+            height: 5px; border-radius: 999px; background: rgba(148,163,184,0.25); overflow: hidden; margin-top: 6px;
+        }
+        .pw-strength-bar {
+            height: 100%; width: 0%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease;
+        }
+        .back-home-link {
+            position: fixed; top: 22px; left: 26px; z-index: 10; padding: 8px 16px; border-radius: 999px;
+            background: rgba(255, 255, 255, 0.68); backdrop-filter: blur(16px); border: 1px solid #fff;
+            font-size: 12.5px; font-weight: 700; color: var(--ink); box-shadow: 0 8px 20px rgba(30, 41, 59, 0.06);
+        }
+        .back-home-link:hover { background: #fff; color: var(--indigo); }
+    </style>
+</head>
+<body class="auth-aurora-body">
+
+<!-- Welcome Page Jevu Exact Animated Background -->
+<div class="aurora-bg-layer">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+</div>
+<div class="dot-grid-overlay"></div>
+<div id="auth-3d-canvas"></div>
+
+<a href="/" class="back-home-link"><i class="bi bi-arrow-left me-1"></i> Back to Home</a>
+
+<div class="auth-stage">
+    <div class="auth-split">
+        <!-- Left Info & Workspace Benefits -->
+        <div class="auth-left">
+            <a href="/" class="brand-mark mb-3">
+                <span class="brand-gem"></span>
+                <span>ChurnGuard</span>
+            </a>
+            <h1>Create your workspace.</h1>
+            <p>Set up your analyst account in seconds and start scoring subscriber churn automatically.</p>
+
+            <div class="auth-feature-pills">
+                <div class="auth-mini-pill tilt-3d">
+                    <div class="pill-ico" style="background: rgba(91,110,245,0.14); color: #5b6ef5;">
+                        <i class="bi bi-lightning-charge-fill"></i>
+                    </div>
+                    <div>
+                        <strong class="d-block" style="font-size: 13px;">Instant CSV Auto-Sync</strong>
+                        <small style="color: var(--ink-soft); font-size: 11.5px;">Auto-scores Telco-Customer-Churn-2000 on login</small>
+                    </div>
+                </div>
+
+                <div class="auth-mini-pill tilt-3d">
+                    <div class="pill-ico" style="background: rgba(244,91,105,0.14); color: #f45b69;">
+                        <i class="bi bi-bullseye"></i>
+                    </div>
+                    <div>
+                        <strong class="d-block" style="font-size: 13px;">3D Customer Constellation</strong>
+                        <small style="color: var(--ink-soft); font-size: 11.5px;">Spot high-risk accounts &amp; apply playbooks fast</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Frosted Glass Register Card -->
+        <div class="auth-right">
+            <div class="auth-glass-card tilt-3d">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="m-0">Create account</h3>
+                    <span class="mono" style="font-size: 11px; color: #5b6ef5; font-weight: 700;">FREE</span>
+                </div>
+
+                <form id="registerForm">
+                    <div class="auth-field">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" class="auth-input" placeholder="Choose a username" required autocomplete="username">
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="email">Work email</label>
+                        <input type="email" id="email" name="email" class="auth-input" placeholder="name@company.com" required autocomplete="email">
+                    </div>
+
+                    <div class="auth-field">
+                        <div class="d-flex justify-content-between">
+                            <label for="password">Password (min 8 chars)</label>
+                            <small id="pwStrengthLabel" class="mono" style="font-size: 10.5px; font-weight: 700;"></small>
+                        </div>
+                        <div class="pw-wrap">
+                            <input type="password" id="password" name="password" class="auth-input" style="padding-right: 42px;" placeholder="••••••••" required autocomplete="new-password">
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="password" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="pw-strength-track">
+                            <div id="pwStrengthBar" class="pw-strength-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="confirm_password">Confirm password</label>
+                        <div class="pw-wrap">
+                            <input type="password" id="confirm_password" name="confirm_password" class="auth-input" style="padding-right: 42px;" placeholder="••••••••" required autocomplete="new-password">
+                            <button type="button" class="pw-toggle-btn" data-toggle-pw="confirm_password" aria-label="Show confirm password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="authMessage" class="auth-msg"></div>
+
+                    <button type="submit" class="btn-indigo-pill w-100 mt-2">Create account</button>
+                </form>
+
+                <div class="auth-switch">
+                    Already have an account? <a href="/login">Log in</a>
+                </div>
+            </div>
+            <div class="auth-float-chip"></div>
         </div>
     </div>
 </div>
-{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="{{ url_for('static', path='/app.js') }}"></script>
+<script>
+    // 3D Orbs Background (Same as Welcome Page)
+    (function initAuth3D() {
+        const container = document.getElementById("auth-3d-canvas");
+        if (!container || typeof THREE === "undefined") return;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 22;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        const l1 = new THREE.DirectionalLight(0xffffff, 2.2);
+        l1.position.set(10, 14, 14);
+        scene.add(l1);
+        const l2 = new THREE.DirectionalLight(0x99f6e4, 1.4);
+        l2.position.set(-12, -8, 8);
+        scene.add(l2);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+        const group = new THREE.Group();
+        scene.add(group);
+
+        const orbsData = [
+            { r: 2.3, x: -12, y: -3.5, z: -3, c: 0xbfdbfe },
+            { r: 1.6, x: 11, y: 5.8, z: -4, c: 0xa5f3fc },
+            { r: 1.0, x: -1, y: 7.5, z: -2, c: 0xc7d2fe },
+            { r: 1.4, x: 9.8, y: -6, z: -5, c: 0xa7f3d0 },
+            { r: 0.9, x: -9, y: 6.2, z: -6, c: 0xe9d5ff }
+        ];
+
+        const orbs = orbsData.map((o) => {
+            const m = new THREE.Mesh(
+                new THREE.SphereGeometry(o.r, 48, 48),
+                new THREE.MeshPhysicalMaterial({ color: o.c, roughness: 0.1, metalness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.82 })
+            );
+            m.position.set(o.x, o.y, o.z);
+            m.userData = { baseY: o.y, baseX: o.x, phase: Math.random() * 6.28 };
+            group.add(m);
+            return m;
+        });
+
+        let mx = 0, my = 0;
+        window.addEventListener("mousemove", (e) => {
+            mx = (e.clientX / window.innerWidth - 0.5) * 1.6;
+            my = (e.clientY / window.innerHeight - 0.5) * 1.6;
+        });
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let t = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.012;
+            group.position.x += (mx - group.position.x) * 0.04;
+            group.position.y += (-my - group.position.y) * 0.04;
+            orbs.forEach((orb) => {
+                orb.position.y = orb.userData.baseY + Math.sin(t + orb.userData.phase) * 0.55;
+                orb.position.x = orb.userData.baseX + Math.cos(t * 0.7 + orb.userData.phase) * 0.3;
+            });
+            renderer.render(scene, camera);
+        }
+        animate();
+    })();
+
+    // Password Show/Hide Toggle
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const inp = document.getElementById(btn.dataset.togglePw);
+            if (!inp) return;
+            const isPw = inp.type === "password";
+            inp.type = isPw ? "text" : "password";
+            btn.innerHTML = isPw ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+        });
+    });
+
+    // Live Password Strength Meter
+    const pwInput = document.getElementById("password");
+    const pwBar = document.getElementById("pwStrengthBar");
+    const pwLbl = document.getElementById("pwStrengthLabel");
+    if (pwInput) {
+        pwInput.addEventListener("input", () => {
+            const v = pwInput.value;
+            let score = 0;
+            if (v.length >= 8) score++;
+            if (/[A-Z]/.test(v) && /[0-9]/.test(v)) score++;
+            if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) score++;
+
+            if (!v) {
+                pwBar.style.width = "0%";
+                pwLbl.textContent = "";
+            } else if (score <= 1) {
+                pwBar.style.width = "35%";
+                pwBar.style.background = "#f45b69";
+                pwLbl.textContent = "WEAK";
+                pwLbl.style.color = "#f45b69";
+            } else if (score === 2) {
+                pwBar.style.width = "70%";
+                pwBar.style.background = "#f59e0b";
+                pwLbl.textContent = "MEDIUM";
+                pwLbl.style.color = "#d97706";
+            } else {
+                pwBar.style.width = "100%";
+                pwBar.style.background = "#10b981";
+                pwLbl.textContent = "STRONG";
+                pwLbl.style.color = "#059669";
+            }
+        });
+    }
+</script>
+</body>
+</html>

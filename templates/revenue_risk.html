@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Revenue at risk | ChurnGuard AI{% endblock %}
+
+{% block content %}
+<div class="dash-top">
+    <div>
+        <h2>Revenue at risk</h2>
+        <p>Annual recurring revenue exposed to churn and interactive recovery simulation.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/export" class="btn-frosted-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+        <a href="/customers" class="btn-indigo-sm">Inspect Accounts →</a>
+    </div>
+</div>
+
+<!-- 3 KPI CARDS -->
+<div class="rev-kpi-3-grid mb-4">
+    <div class="glass-panel tilt-3d">
+        <span class="kpi-lbl">Total ARR</span>
+        <div class="kpi-num mono" style="font-size: 32px;">${{ "{:,.0f}".format(rev.total_arr) }}</div>
+        <small class="kpi-note">Total annual recurring revenue</small>
+    </div>
+
+    <div class="glass-panel tilt-3d">
+        <span class="kpi-lbl">Revenue at risk</span>
+        <div class="kpi-num mono text-coral" style="font-size: 32px;">${{ "{:,.0f}".format(rev.at_risk_arr) }}</div>
+        <small class="kpi-note note-teal fw-semibold">{{ rev.risk_pct }}% of ARR</small>
+    </div>
+
+    <div class="glass-panel tilt-3d">
+        <span class="kpi-lbl">Renewing in 60 days</span>
+        <div class="kpi-num mono" style="font-size: 32px;">${{ "{:,.0f}".format(rev.renewing_arr) }}</div>
+        <small class="kpi-note">Month-to-month &amp; early tenure</small>
+    </div>
+</div>
+
+<!-- 2-COLUMN ANALYTICS ROW -->
+<div class="rev-2-grid mb-4">
+    <div class="glass-panel tilt-3d">
+        <h6 class="panel-h mb-4">At-risk revenue by segment</h6>
+        <div class="seg-list">
+            {% for seg in segments %}
+            <div class="seg-item">
+                <div class="seg-head">
+                    <span class="fw-bold">{{ seg.name }}</span>
+                    <span class="mono fw-semibold text-muted">· ${{ "{:,.0f}".format(seg.amount) }}</span>
+                </div>
+                <div class="seg-bar-track">
+                    <div class="seg-bar-fill" style="width: {{ seg.pct }}%; background: {{ seg.color }};"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="glass-panel rev-chart-card tilt-3d">
+        <h6 class="panel-h mb-4">Revenue at risk, last 6 months ($K)</h6>
+        <div style="height: 250px; width: 100%; position: relative;">
+            <canvas id="revSixMonthChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- NEW: INTERACTIVE REVENUE RECOVERY SIMULATOR -->
+<div class="glass-panel rev-sim-card tilt-3d">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-7">
+            <span class="kpi-lbl" style="color: var(--indigo);">INTERACTIVE RECOVERY SIMULATOR</span>
+            <h5 class="fw-extrabold mt-1 mb-2">Estimate annual revenue saved with retention offers</h5>
+            <div class="d-flex justify-content-between mb-1">
+                <small class="fw-bold text-muted">Target Retention Rate</small>
+                <strong id="simRateVal" class="mono" style="color: var(--indigo);">45%</strong>
+            </div>
+            <input type="range" id="revRecoverySlider" min="10" max="90" value="45" class="form-range">
+            <small class="text-muted">Assumes average 15% loyalty discount cost on retained accounts.</small>
+        </div>
+        <div class="col-md-5">
+            <div class="next-step-box text-center">
+                <span class="kpi-lbl">Projected Net ARR Saved</span>
+                <div id="simNetSavedOut" class="kpi-num mono" style="color: #0d9488; font-size: 30px;">$0 / yr</div>
+                <small id="simMonthlySavedOut" class="mono text-muted">$0 / mo net protected</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // 6-Month Bar Chart
+    const el = document.getElementById("revSixMonthChart");
+    if (el && typeof Chart !== "undefined") {
+        const trend = {{ trend_data | tojson }};
+        const barColors = [
+            "rgba(129, 161, 248, 0.78)", "rgba(116, 152, 247, 0.82)",
+            "rgba(104, 143, 246, 0.86)", "rgba(96, 136, 245, 0.90)",
+            "rgba(91, 130, 245, 0.94)", "#f45b69"
+        ];
+        new Chart(el, {
+            type: "bar",
+            data: {
+                labels: trend.labels,
+                datasets: [{ data: trend.values, backgroundColor: barColors, borderRadius: 12, borderSkipped: false, barPercentage: 0.62, categoryPercentage: 0.78 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => "$" + ctx.parsed.y + "K at risk" } } },
+                scales: {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: "#475569", font: { weight: "600", size: 12 } } },
+                    y: { display: false, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    // Interactive Recovery Simulator
+    const slider = document.getElementById("revRecoverySlider");
+    const totalAtRiskArr = {{ rev.at_risk_arr }};
+    function updateRevSim() {
+        if (!slider) return;
+        const rate = parseInt(slider.value, 10) / 100;
+        const netSaved = Math.round(totalAtRiskArr * rate * 0.85);
+        document.getElementById("simRateVal").textContent = Math.round(rate * 100) + "%";
+        document.getElementById("simNetSavedOut").textContent = "$" + netSaved.toLocaleString() + " / yr";
+        document.getElementById("simMonthlySavedOut").textContent = "$" + Math.round(netSaved / 12).toLocaleString() + " / mo net protected";
+    }
+    if (slider) {
+        slider.addEventListener("input", updateRevSim);
+        updateRevSim();
+    }
+});
+</script>
+{% endblock %}

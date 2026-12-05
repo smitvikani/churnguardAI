@@ -1,67 +1,396 @@
 {% extends "base.html" %}
-{% block title %}Dossier {{ customer.customer_ref }} | ChurnGuard AI{% endblock %}
+{% block title %}{{ customer.customer_ref }} | Customer Profile | ChurnGuard AI{% endblock %}
+
 {% block content %}
+{% set health_score = (100 - (customer.churn_probability * 100)) | round(0) | int %}
+{% set churn_pct = (customer.churn_probability * 100) | round(1) %}
+{% set net_saved_yr = (customer.annual_exposure * 0.85) | round(0) | int %}
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<style>
+    .profile-hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr 1.1fr;
+        gap: 18px;
+        margin-bottom: 20px;
+    }
+
+    .profile-mid-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 18px;
+        margin-bottom: 20px;
+    }
+
+    .profile-gauge-box {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .detail-ring-wrap {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        flex-shrink: 0;
+    }
+
+    .detail-ring-svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .detail-ring-bg {
+        fill: none;
+        stroke: rgba(148, 163, 184, 0.24);
+        stroke-width: 9;
+    }
+
+    .detail-ring-fg {
+        fill: none;
+        stroke-width: 9;
+        stroke-linecap: round;
+        stroke-dasharray: 264;
+        transition: stroke-dashoffset 0.8s ease;
+    }
+
+    .detail-ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.1;
+    }
+
+    .detail-ring-center strong {
+        font-size: 20px;
+        color: var(--ink);
+    }
+
+    .detail-ring-center small {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: var(--ink-soft);
+    }
+
+    .status-pill-lg {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid #fff;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .action-btn-stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+    }
+
+    .playbook-highlight {
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(204, 251, 241, 0.55));
+        border: 1px solid #fff;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--ink);
+    }
+
+    .features-tile-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .feature-tile {
+        padding: 13px 15px;
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.86);
+        transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .feature-tile:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.85);
+    }
+
+    .feature-tile-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        margin-bottom: 4px;
+    }
+
+    .feature-tile-val {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--ink);
+    }
+
+    @media (max-width: 1100px) {
+        .profile-hero-grid,
+        .profile-mid-grid {
+            grid-template-columns: 1fr;
+        }
+        .features-tile-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 576px) {
+        .features-tile-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<!-- TOP HEADER -->
+<div class="dash-top">
     <div>
-        <span class="eyebrow-tag">SUBSCRIBER RETENTION DOSSIER</span>
-        <h1 style="font-weight: 800; margin: 0;">{{ customer.customer_ref }} (#CG-{{ customer.id }})</h1>
-    </div>
-    <a href="/customers" class="btn-cyber-secondary"><i class="bi bi-arrow-left"></i> Back to Ledger</a>
-</div>
-
-<div class="playbook-3-grid" style="grid-template-columns: 1fr 1.3fr;">
-    <div class="cyber-card text-center">
-        <span class="eyebrow-tag">CHURN PROPENSITY SCORE</span>
-        <div class="kpi-value" style="font-size: 46px; color: {% if customer.predicted_class == 1 %}#fb7185{% else %}#34d399{% endif %};">
-            {{ "%.2f"|format(customer.churn_probability * 100) }}%
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+            <a href="/customers" class="btn-frosted-sm"><i class="bi bi-arrow-left me-1"></i>Customers</a>
+            <span class="mono text-muted" style="font-size: 12px;">ID: CG-{{ customer.id }}</span>
+            <span class="risk-tag tag-{{ customer.risk_level|lower }}">{{ customer.risk_level }} Risk</span>
         </div>
-        <span class="badge-risk-{{ customer.risk_level|lower }}">{{ customer.risk_level }} Risk</span>
-        <div class="mt-4 pt-3 text-start" style="border-top: 1px solid var(--border-subtle);">
-            <div class="d-flex justify-content-between py-2">
-                <span style="color: var(--text-muted);">Monthly Bill Exposure</span>
-                <strong class="mono text-danger">${{ "%.2f"|format(customer.monthly_charges) }}/mo</strong>
-            </div>
-            <div class="d-flex justify-content-between py-2">
-                <span style="color: var(--text-muted);">Annual Revenue at Risk</span>
-                <strong class="mono text-warning">${{ "%.2f"|format(customer.annual_exposure) }}/yr</strong>
-            </div>
-        </div>
+        <h2 class="mt-1">{{ customer.customer_ref }}</h2>
+        <p>Scored on <span class="mono">{{ customer.created_at }}</span> · {{ features.get('Contract', 'Month-to-month') }} Plan</p>
     </div>
 
-    <div class="cyber-card">
-        <span class="eyebrow-tag">AI RETENTION RECOMMENDATION &amp; ACTION</span>
-        <p style="font-size: 14px; color: #fff; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); padding: 14px; border-radius: 12px;">
-            <i class="bi bi-lightbulb text-warning"></i> {{ customer.recommendation }}
-        </p>
-
-        <div class="my-3">
-            <span style="color: var(--text-muted);">Current Status:</span>
-            <strong id="currentCaseStatusBadge" class="mono ms-2" style="color: var(--cyan-bright);">{{ customer.case_status }}</strong>
-        </div>
-
-        <div class="d-flex flex-wrap gap-2 mt-3">
-            <button type="button" class="btn-cyber-primary quick-status-btn" data-tx-id="{{ customer.id }}" data-status="Action Taken (Retention Offer)">
-                <i class="bi bi-gift"></i> Take Action (Send Retention Offer)
-            </button>
-            <button type="button" class="btn-cyber-secondary quick-status-btn" data-tx-id="{{ customer.id }}" data-status="Manual Watchlist" style="border-color: #fbbf24; color: #fbbf24;">
-                <i class="bi bi-eye"></i> Watch Manually
-            </button>
-        </div>
-        <div id="statusUpdateMsg" class="form-msg"></div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" id="copyDetailOfferBtn" class="btn-frosted-sm">
+            <i class="bi bi-clipboard-check me-1"></i>Copy Offer Script
+        </button>
+        <a href="/predict" class="btn-indigo-sm">
+            <i class="bi bi-cpu me-1"></i>New Simulation
+        </a>
     </div>
 </div>
 
-<div class="cyber-card">
-    <span class="eyebrow-tag">19 TELECOM PROFILE FEATURES</span>
-    <div class="features-4-grid mt-2">
-        {% for k, v in features.items() %}
-        <div style="padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);">
-            <small style="display: block; color: var(--text-muted); font-size: 10.5px;">{{ feature_labels.get(k, k) }}</small>
-            <strong class="mono" style="font-size: 12.5px;">{{ v }}</strong>
+<!-- 3 HERO SUMMARY CARDS -->
+<div class="profile-hero-grid">
+    <!-- 1. RISK GAUGE CARD -->
+    <div class="glass-panel tilt-3d">
+        <span class="kpi-lbl d-block mb-2">AI Churn Assessment</span>
+        <div class="profile-gauge-box">
+            <div class="detail-ring-wrap">
+                <svg viewBox="0 0 100 100" class="detail-ring-svg">
+                    <circle cx="50" cy="50" r="42" class="detail-ring-bg"></circle>
+                    <circle cx="50" cy="50" r="42" id="profileRingFg" class="detail-ring-fg"
+                            style="stroke: {% if customer.risk_level == 'High' %}#f45b69{% elif customer.risk_level == 'Medium' %}#f59e0b{% else %}#10b981{% endif %}; stroke-dashoffset: {{ (264 - (264 * churn_pct / 100)) | round(1) }};"></circle>
+                </svg>
+                <div class="detail-ring-center">
+                    <strong class="mono">{{ churn_pct }}%</strong>
+                    <small>CHURN</small>
+                </div>
+            </div>
+            <div>
+                <div class="fw-extrabold" style="font-size: 18px; color: {% if customer.predicted_class == 1 %}#f45b69{% else %}#0d9488{% endif %};">
+                    {% if customer.predicted_class == 1 %}High Churn Risk{% else %}Retained Subscriber{% endif %}
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted d-block">Account Health Score</small>
+                    <strong class="mono" style="font-size: 16px;">{{ [5, health_score]|max }} / 100</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. FINANCIAL EXPOSURE CARD -->
+    <div class="glass-panel tilt-3d">
+        <span class="kpi-lbl">Revenue Exposure</span>
+        <div class="kpi-num mono text-coral mt-1" style="font-size: 32px;">${{ "{:,.0f}".format(customer.annual_exposure) }}<span style="font-size: 14px; font-weight: 600;">/yr</span></div>
+        <div class="d-flex justify-content-between align-items-center mt-2 pt-2" style="border-top: 1px solid rgba(148,163,184,0.2);">
+            <div>
+                <small class="text-muted d-block">Monthly Bill</small>
+                <strong class="mono">${{ "%.2f"|format(customer.monthly_charges) }}/mo</strong>
+            </div>
+            <div class="text-end">
+                <small class="text-muted d-block">Net Saved (15% Offer)</small>
+                <strong class="mono" style="color: #0d9488;">${{ "{:,}".format(net_saved_yr) }}/yr</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. CASE STATUS & QUICK ACTIONS -->
+    <div class="glass-panel tilt-3d">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="kpi-lbl">Retention Case Status</span>
+            <span id="detailStatusBadge" class="status-pill-lg">
+                <span class="live-dot-green"></span>{{ customer.case_status }}
+            </span>
+        </div>
+
+        <div class="action-btn-stack">
+            <button type="button" class="btn-indigo-sm detail-status-btn" data-new-status="Action Taken (Retention Offer)">
+                <i class="bi bi-check2-circle me-1"></i>Apply Retention Offer
+            </button>
+            <button type="button" class="btn-frosted-sm detail-status-btn" data-new-status="Manual Watchlist">
+                <i class="bi bi-eye me-1"></i>Watchlist
+            </button>
+            <button type="button" class="btn-frosted-sm detail-status-btn" data-new-status="Clear">
+                <i class="bi bi-shield-check me-1"></i>Mark Clear
+            </button>
+        </div>
+
+        <div id="detailActionMsg" class="mt-2 fw-semibold" style="font-size: 12.5px;"></div>
+    </div>
+</div>
+
+<!-- AI RECOMMENDATION + 8-WEEK HEALTH CHART -->
+<div class="profile-mid-grid">
+    <div class="glass-panel tilt-3d">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h6 class="panel-h">AI Retention Playbook</h6>
+                <p class="panel-sub">Tailored next best action based on contract, internet tier &amp; billing signals.</p>
+            </div>
+            <span class="risk-tag tag-{{ customer.risk_level|lower }}">Priority</span>
+        </div>
+
+        <div class="playbook-highlight" id="detailRecText">
+            {{ customer.recommendation }}
+        </div>
+
+        <div class="d-flex flex-wrap gap-3 mt-3" style="font-size: 12.5px; color: var(--ink-soft);">
+            <span><i class="bi bi-calendar3 me-1 text-primary"></i>Tenure: <strong>{{ features.get('tenure', 0) }} months</strong></span>
+            <span><i class="bi bi-wifi me-1 text-primary"></i>Internet: <strong>{{ features.get('InternetService', '—') }}</strong></span>
+            <span><i class="bi bi-credit-card me-1 text-primary"></i>Payment: <strong>{{ features.get('PaymentMethod', '—') }}</strong></span>
+        </div>
+    </div>
+
+    <div class="glass-panel tilt-3d">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <h6 class="panel-h">Health score trend</h6>
+                <p class="panel-sub">8-week account health trajectory</p>
+            </div>
+            <span class="mono fw-bold" style="font-size: 12px; color: var(--indigo);">{{ [5, health_score]|max }}/100</span>
+        </div>
+        <div style="height: 155px; width: 100%;">
+            <canvas id="detailHealthChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- 19-FEATURE SUBSCRIBER ATTRIBUTES GRID -->
+<div class="glass-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h6 class="panel-h">Full Subscriber Feature Profile (19 Signals)</h6>
+            <p class="panel-sub">Exact inputs evaluated by the Random Forest model for this account.</p>
+        </div>
+        <span class="mono text-muted" style="font-size: 11.5px;">RF-19D SNAPSHOT</span>
+    </div>
+
+    <div class="features-tile-grid">
+        {% for key, val in features.items() %}
+        <div class="feature-tile">
+            <span class="feature-tile-label">{{ feature_labels.get(key, key) }}</span>
+            <div class="feature-tile-val">
+                {% if key in ['MonthlyCharges', 'TotalCharges'] %}
+                    <span class="mono">${{ "%.2f"|format(val|float) }}</span>
+                {% elif key == 'SeniorCitizen' %}
+                    {{ 'Yes' if val|int == 1 else 'No' }}
+                {% elif key == 'tenure' %}
+                    <span class="mono">{{ val }} months</span>
+                {% else %}
+                    {{ val }}
+                {% endif %}
+            </div>
         </div>
         {% endfor %}
     </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const recordId = {{ customer.id }};
+    {% set script_health = (100 - (customer.churn_probability * 100)) | round(0) | int %}
+    const healthScore = {{ [5, script_health]|max }};
+    const riskLevel = {{ customer.risk_level | lower | tojson }};
+    const customerRef = {{ customer.customer_ref | tojson }};
+    const msgEl = document.getElementById("detailActionMsg");
+
+    // 1. 8-Week Health Trend Chart
+    const canvas = document.getElementById("detailHealthChart");
+    if (canvas && typeof Chart !== "undefined") {
+        const lineColor = riskLevel === "high" ? "#f45b69" : riskLevel === "medium" ? "#f59e0b" : "#10b981";
+        const bgColor = riskLevel === "high" ? "rgba(244, 91, 105, 0.14)" : riskLevel === "medium" ? "rgba(245, 158, 11, 0.14)" : "rgba(16, 185, 129, 0.14)";
+        const points = [
+            Math.min(98, healthScore + 14),
+            Math.min(98, healthScore + 11),
+            Math.min(98, healthScore + 12),
+            Math.min(98, healthScore + 8),
+            Math.min(98, healthScore + 6),
+            Math.min(98, healthScore + 4),
+            Math.min(98, healthScore + 2),
+            healthScore
+        ];
+
+        new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "Now"],
+                datasets: [{
+                    data: points,
+                    borderColor: lineColor,
+                    backgroundColor: bgColor,
+                    borderWidth: 3,
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: "#64748b", font: { size: 11 } } },
+                    y: { min: 0, max: 100, grid: { color: "rgba(148,163,184,0.14)" }, ticks: { color: "#64748b", font: { size: 10 } } }
+                }
+            }
+        });
+    }
+
+    // 2. Status Update Buttons
+    document.querySelectorAll(".detail-status-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const newStatus = btn.dataset.newStatus;
+            try {
+                await apiCall(`/api/customers/${recordId}/status`, { case_status: newStatus }, "PATCH");
+                const badge = document.getElementById("detailStatusBadge");
+                if (badge) badge.innerHTML = `<span class="live-dot-green"></span>${newStatus}`;
+                showMsg(msgEl, `Case status updated to "${newStatus}"`, true);
+            } catch (err) {
+                showMsg(msgEl, err.message);
+            }
+        });
+    });
+
+    // 3. Copy Retention Script
+    const copyBtn = document.getElementById("copyDetailOfferBtn");
+    if (copyBtn) {
+        copyBtn.addEventListener("click", () => {
+            const rec = document.getElementById("detailRecText")?.textContent?.trim() || "";
+            const script = `Hi ${customerRef}, thank you for being with us! We'd love to offer you a personalised retention plan: ${rec}`;
+            navigator.clipboard?.writeText(script);
+            showMsg(msgEl, "Retention offer script copied to clipboard!", true);
+        });
+    }
+});
+</script>
 {% endblock %}

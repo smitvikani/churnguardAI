@@ -1,75 +1,114 @@
 {% extends "base.html" %}
-{% block title %}Churn Simulator | ChurnGuard AI{% endblock %}
-{% block content %}
+{% block title %}Churn Prediction Simulator | ChurnGuard AI{% endblock %}
 
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+{% block content %}
+<div class="dash-top">
     <div>
-        <span class="eyebrow-tag">19-FEATURE TELECOM INFERENCE</span>
-        <h1 style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 28px; margin: 0;">
-            Subscriber Churn &amp; Revenue Simulator
-        </h1>
+        <h2>Churn prediction simulator</h2>
+        <p>Score any subscriber using the 19-feature Random Forest model and preview retention impact.</p>
     </div>
-    <div class="d-flex gap-2">
-        <button type="button" class="btn-cyber-secondary" data-fill-preset="loyal">Load Loyal Customer</button>
-        <button type="button" class="btn-cyber-secondary" data-fill-preset="churn_risk" style="border-color: #fb7185; color: #fb7185;">Load High-Risk Customer</button>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn-frosted-sm" data-fill-preset="loyal"><i class="bi bi-check-circle me-1 text-success"></i>Loyal Sample</button>
+        <button type="button" class="btn-frosted-sm" style="color: #e11d48;" data-fill-preset="churn_risk"><i class="bi bi-exclamation-triangle me-1"></i>High-Risk Sample</button>
+        <button type="button" id="autoCalcTotalBtn" class="btn-frosted-sm"><i class="bi bi-calculator me-1"></i>Auto-Calc Total</button>
     </div>
 </div>
 
-<div class="cyber-card">
-    <form id="churnPredictionForm">
-        <div class="form-field" style="max-width: 320px;">
-            <label for="customer_ref">Customer ID</label>
-            <input type="text" id="customer_ref" name="customer_ref" class="cyber-input" value="CUST-9041" required>
+<!-- LIVE PREDICTION RESULT CARD WITH CIRCULAR GAUGE -->
+<div id="predictionResult" class="glass-panel result-glass-card mb-4 tilt-3d" hidden>
+    <div class="result-gauge-layout">
+        <!-- SVG Circular Risk Gauge -->
+        <div class="risk-gauge-wrap">
+            <svg viewBox="0 0 100 100" class="risk-gauge-svg">
+                <circle cx="50" cy="50" r="42" class="gauge-bg"></circle>
+                <circle cx="50" cy="50" r="42" id="gaugeProgressRing" class="gauge-fg"></circle>
+            </svg>
+            <div class="gauge-center-text">
+                <span id="resultScore" class="mono fw-extrabold">0%</span>
+                <small>RISK</small>
+            </div>
         </div>
 
-        <div class="features-4-grid">
-            {% for field in feature_columns %}
-            <div class="form-field mb-0">
-                <label for="{{ field }}">{{ feature_labels.get(field, field) }}</label>
-                {% if field in categorical_options %}
-                <select id="{{ field }}" name="{{ field }}" class="cyber-input" required>
-                    {% for opt_val, opt_label in categorical_options[field] %}
-                    <option value="{{ opt_val }}">{{ opt_label }}</option>
+        <div class="flex-grow-1">
+            <div class="result-grid">
+                <div>
+                    <span class="kpi-lbl">Prediction outcome</span>
+                    <div id="resultPrediction" class="kpi-num" style="font-size: 22px;">—</div>
+                </div>
+                <div>
+                    <span class="kpi-lbl">Revenue exposure</span>
+                    <div id="resultRevRisk" class="kpi-num mono text-coral" style="font-size: 22px;">$0</div>
+                </div>
+                <div>
+                    <span class="kpi-lbl">Net saved (15% offer)</span>
+                    <div id="resultNetSaved" class="kpi-num mono" style="font-size: 22px; color: #0d9488;">$0/yr</div>
+                </div>
+                <div class="d-flex align-items-center justify-content-md-end">
+                    <a id="resultLink" href="#" class="btn-indigo-sm">Inspect Profile →</a>
+                </div>
+            </div>
+
+            <div class="result-rec-box mt-3">
+                <strong>AI Retention Playbook:</strong> <span id="resultRecommendation">—</span>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                <button type="button" id="btnTakeAction" class="btn-indigo-sm"><i class="bi bi-check2-circle me-1"></i>Apply Retention Offer</button>
+                <button type="button" id="btnWatchManually" class="btn-frosted-sm"><i class="bi bi-eye me-1"></i>Add to Watchlist</button>
+                <span id="decisionFeedback" class="ms-2 fw-semibold" style="font-size: 13px;"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 19-FEATURE SIMULATOR FORM -->
+<div class="glass-panel">
+    <form id="churnPredictionForm">
+        <div class="row g-3 mb-3 align-items-end">
+            <div class="col-md-4">
+                <label class="p-label" for="customer_ref">Customer ID / Reference</label>
+                <input type="text" id="customer_ref" name="customer_ref" class="p-input" value="CUST-2026-01" required>
+            </div>
+            <div class="col-md-8 text-md-end">
+                <span id="predictionMessage" class="me-3 fw-semibold" style="font-size: 13px;"></span>
+                <button type="submit" class="btn-indigo-pill"><i class="bi bi-cpu me-2"></i>Run AI Prediction</button>
+            </div>
+        </div>
+
+        <hr style="border-color: rgba(148,163,184,0.22); margin: 18px 0;">
+
+        <div class="predict-4-grid">
+            {% for col in feature_columns %}
+            <div class="p-field">
+                <label class="p-label" for="{{ col }}">{{ feature_labels[col] }}</label>
+                {% if col in categorical_options %}
+                <select id="{{ col }}" name="{{ col }}" class="p-input" required>
+                    {% for val, label in categorical_options[col] %}
+                    <option value="{{ val }}">{{ label }}</option>
                     {% endfor %}
                 </select>
+                {% elif col == 'tenure' %}
+                <input type="number" id="{{ col }}" name="{{ col }}" class="p-input" min="0" max="120" value="12" required>
                 {% else %}
-                <input type="number" id="{{ field }}" name="{{ field }}" class="cyber-input" step="any" min="0" placeholder="0" required>
+                <input type="number" step="0.01" id="{{ col }}" name="{{ col }}" class="p-input" min="0" value="70.00" required>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
-
-        <div id="predictionMessage" class="form-msg"></div>
-
-        <div class="d-flex justify-content-end gap-2 mt-4">
-            <button type="reset" class="btn-cyber-secondary">Reset</button>
-            <button type="submit" class="btn-cyber-primary"><i class="bi bi-cpu"></i> Calculate Churn &amp; Revenue Risk</button>
-        </div>
     </form>
-
-    <div id="predictionResult" class="cyber-card mt-4" style="border-color: var(--cyan-bright);" hidden>
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-                <span class="eyebrow-tag">AI PREDICTION OUTPUT</span>
-                <h2 id="resultPrediction" style="font-weight: 800; margin: 0;"></h2>
-                <p id="resultRecommendation" class="mt-2 mb-0" style="color: var(--text-sub);"></p>
-            </div>
-            <div class="text-end">
-                <small style="color: var(--text-muted);">CHURN PROBABILITY</small>
-                <div id="resultScore" class="kpi-value" style="color: var(--cyan-bright);"></div>
-                <small class="mono" style="color: #fb7185;">At Risk: <span id="resultRevRisk"></span></small>
-            </div>
-        </div>
-
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3" style="border-top: 1px solid var(--border-subtle);">
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button" id="btnTakeAction" class="btn-cyber-primary"><i class="bi bi-gift"></i> Take Action (Send Retention Offer)</button>
-                <button type="button" id="btnWatchManually" class="btn-cyber-secondary" style="border-color: #fbbf24; color: #fbbf24;"><i class="bi bi-eye"></i> Watch Manually</button>
-            </div>
-            <a id="resultLink" href="#" style="color: var(--cyan-bright); font-weight: 700;">Open Dossier <i class="bi bi-arrow-right"></i></a>
-        </div>
-        <div id="decisionFeedback" class="form-msg"></div>
-    </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
+<script>
+    const autoCalcBtn = document.getElementById("autoCalcTotalBtn");
+    if (autoCalcBtn) {
+        autoCalcBtn.addEventListener("click", () => {
+            const t = parseFloat(document.getElementById("tenure")?.value || 0);
+            const m = parseFloat(document.getElementById("MonthlyCharges")?.value || 0);
+            const tot = document.getElementById("TotalCharges");
+            if (tot) tot.value = (t * m).toFixed(2);
+        });
+    }
+</script>
 {% endblock %}

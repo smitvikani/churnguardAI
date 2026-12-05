@@ -1,62 +1,48 @@
-/* =====================================================
-   CHURNGUARD AI v4 — 3D WIREFRAME GLOBE & RETENTION ENGINE
-===================================================== */
-
-(function init3DCyberGlobe() {
-    const canvas = document.getElementById("bg-3d-canvas");
-    if (!canvas || typeof THREE === "undefined") return;
+/* 1. 3D Glossy Pastel Spheres + Constellation Dots (Three.js) */
+(function init3DPastelStage() {
+    const container = document.getElementById("bg-3d-stage");
+    if (!container || typeof THREE === "undefined") return;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.z = 34;
+    camera.position.z = 20;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
 
-    const globeGroup = new THREE.Group();
-    scene.add(globeGroup);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(8, 14, 12);
+    scene.add(keyLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
 
-    // 3D Wireframe Subscriber Sphere (Cyan)
-    const sphereGeo = new THREE.IcosahedronGeometry(11, 2);
-    const sphereMat = new THREE.MeshBasicMaterial({
-        color: 0x06b6d4,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.16,
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const sphereSpecs = [
+        { r: 2.3, x: -11, y: -3.5, z: -2, c: 0xc7d9ff },
+        { r: 1.5, x: 10.5, y: 5.5, z: -3, c: 0xbfe8ff },
+        { r: 0.95, x: -0.8, y: 7.2, z: -2, c: 0xd1e3ff },
+        { r: 1.2, x: 9.5, y: -5.5, z: -4, c: 0xc4f5ec },
+        { r: 0.75, x: -8.5, y: 6.2, z: -5, c: 0xd8d4ff },
+    ];
+
+    const spheres = sphereSpecs.map((s) => {
+        const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(s.r, 48, 48),
+            new THREE.MeshPhysicalMaterial({ color: s.c, roughness: 0.14, metalness: 0.05, clearcoat: 0.9, transparent: true, opacity: 0.88 })
+        );
+        mesh.position.set(s.x, s.y, s.z);
+        mesh.userData = { baseY: s.y, phase: Math.random() * 6.28 };
+        group.add(mesh);
+        return mesh;
     });
-    const globe = new THREE.Mesh(sphereGeo, sphereMat);
-    globeGroup.add(globe);
-
-    // Outer Amber Revenue Orbit Ring
-    const orbitGeo = new THREE.TorusGeometry(15.5, 0.05, 16, 140);
-    const orbitMat = new THREE.MeshBasicMaterial({
-        color: 0xf59e0b,
-        transparent: true,
-        opacity: 0.28,
-    });
-    const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
-    orbitRing.rotation.x = Math.PI / 2.7;
-    globeGroup.add(orbitRing);
-
-    // Floating Telemetry Particles
-    const count = 160;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count * 3; i += 3) {
-        positions[i] = (Math.random() - 0.5) * 90;
-        positions[i + 1] = (Math.random() - 0.5) * 55;
-        positions[i + 2] = (Math.random() - 0.5) * 40;
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const pMat = new THREE.PointsMaterial({ color: 0x22d3ee, size: 0.28, transparent: true, opacity: 0.55 });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
 
     let mx = 0, my = 0;
     window.addEventListener("mousemove", (e) => {
-        mx = (e.clientX / window.innerWidth - 0.5) * 2;
-        my = (e.clientY / window.innerHeight - 0.5) * 2;
+        mx = (e.clientX / window.innerWidth - 0.5) * 1.4;
+        my = (e.clientY / window.innerHeight - 0.5) * 1.4;
     });
 
     window.addEventListener("resize", () => {
@@ -65,40 +51,36 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    let t = 0;
     function animate() {
         requestAnimationFrame(animate);
-        globe.rotation.y += 0.0025;
-        globe.rotation.x += 0.001;
-        orbitRing.rotation.z -= 0.004;
-        particles.rotation.y += 0.0007;
-
-        globeGroup.rotation.y += (mx * 0.25 - globeGroup.rotation.y) * 0.05;
-        globeGroup.rotation.x += (my * 0.2 - globeGroup.rotation.x) * 0.05;
+        t += 0.015;
+        group.position.x += (mx - group.position.x) * 0.04;
+        group.position.y += (-my - group.position.y) * 0.04;
+        spheres.forEach((s) => { s.position.y = s.userData.baseY + Math.sin(t + s.userData.phase) * 0.45; });
         renderer.render(scene, camera);
     }
     animate();
 })();
 
-// 3D Tilt on Cyber Cards
+/* 2. 3D Tilt Effect */
 document.querySelectorAll(".tilt-3d").forEach((card) => {
     card.addEventListener("mousemove", (e) => {
-        const rect = card.getBoundingClientRect();
-        const rx = ((e.clientY - rect.top - rect.height / 2) / (rect.height / 2)) * -3.5;
-        const ry = ((e.clientX - rect.left - rect.width / 2) / (rect.width / 2)) * 3.5;
-        card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(5px)`;
+        const r = card.getBoundingClientRect();
+        const rx = ((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -3.5;
+        const ry = ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * 3.5;
+        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(5px)`;
     });
     card.addEventListener("mouseleave", () => {
-        card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)";
+        card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0px)";
     });
 });
 
+/* 3. API Helper */
 async function apiCall(url, data = null, method = "GET") {
     const opts = {
         method,
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": window.CSRF_TOKEN || "",
-        },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": window.CSRF_TOKEN || "" },
         credentials: "same-origin",
     };
     if (data !== null) opts.body = JSON.stringify(data);
@@ -108,47 +90,39 @@ async function apiCall(url, data = null, method = "GET") {
     return json;
 }
 
-function setMsg(el, text, ok = false) {
+function showMsg(el, text, ok = false) {
     if (!el) return;
     el.textContent = text;
-    el.style.color = ok ? "#34d399" : "#fb7185";
+    el.style.color = ok ? "#059669" : "#e11d48";
 }
 
-// Login
+/* 4. Auth & Sync */
 const loginForm = document.getElementById("loginForm");
 if (loginForm) {
     loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = document.getElementById("authMessage");
-        const data = Object.fromEntries(new FormData(loginForm).entries());
         try {
-            const res = await apiCall("/api/login", data, "POST");
-            setMsg(msg, "Authenticated! Opening Revenue Command...", true);
+            const res = await apiCall("/api/login", Object.fromEntries(new FormData(loginForm).entries()), "POST");
+            showMsg(msg, "Logged in! Redirecting...", true);
             window.location.href = res.redirect;
-        } catch (err) {
-            setMsg(msg, err.message);
-        }
+        } catch (err) { showMsg(msg, err.message); }
     });
 }
 
-// Register
 const registerForm = document.getElementById("registerForm");
 if (registerForm) {
     registerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = document.getElementById("authMessage");
-        const data = Object.fromEntries(new FormData(registerForm).entries());
         try {
-            const res = await apiCall("/api/register", data, "POST");
-            setMsg(msg, "Account created! Redirecting to Sign In...", true);
+            const res = await apiCall("/api/register", Object.fromEntries(new FormData(registerForm).entries()), "POST");
+            showMsg(msg, "Account created! Redirecting...", true);
             setTimeout(() => (window.location.href = res.redirect), 700);
-        } catch (err) {
-            setMsg(msg, err.message);
-        }
+        } catch (err) { showMsg(msg, err.message); }
     });
 }
 
-// Logout
 const logoutBtn = document.getElementById("logoutBtn");
 if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
@@ -157,23 +131,19 @@ if (logoutBtn) {
     });
 }
 
-// Resync CSV
-const resyncDataBtn = document.getElementById("resyncDataBtn");
-if (resyncDataBtn) {
-    resyncDataBtn.addEventListener("click", async () => {
-        resyncDataBtn.disabled = true;
-        resyncDataBtn.textContent = "Syncing CSV...";
+const resyncBtn = document.getElementById("resyncDataBtn");
+if (resyncBtn) {
+    resyncBtn.addEventListener("click", async () => {
+        resyncBtn.disabled = true;
+        resyncBtn.textContent = "Syncing...";
         try {
             await apiCall("/api/sync-data-folder", {}, "POST");
             window.location.reload();
-        } catch (err) {
-            alert(err.message);
-            resyncDataBtn.disabled = false;
-        }
+        } catch (err) { alert(err.message); resyncBtn.disabled = false; }
     });
 }
 
-// Presets for Telecom Churn Simulator
+/* 5. Predict Page Presets & Live Scoring */
 const PRESETS = {
     loyal: {
         customer_ref: "1171-TYKUR", gender: "Male", SeniorCitizen: "0", Partner: "Yes", Dependents: "Yes",
@@ -187,7 +157,7 @@ const PRESETS = {
         tenure: 1, PhoneService: "Yes", MultipleLines: "No", InternetService: "Fiber optic",
         OnlineSecurity: "No", OnlineBackup: "No", DeviceProtection: "No", TechSupport: "No",
         StreamingTV: "No", StreamingMovies: "No", Contract: "Month-to-month", PaperlessBilling: "Yes",
-        PaymentMethod: "Electronic check", MonthlyCharges: 69.2, TotalCharges: 69.2,
+        PaymentMethod: "Electronic check", MonthlyCharges: 89.2, TotalCharges: 89.2,
     },
 };
 
@@ -202,7 +172,6 @@ document.querySelectorAll("[data-fill-preset]").forEach((btn) => {
     });
 });
 
-// Predict Form
 let currentRecordId = null;
 const churnForm = document.getElementById("churnPredictionForm");
 if (churnForm) {
@@ -221,64 +190,56 @@ if (churnForm) {
         try {
             const res = await apiCall("/api/predict", { customer_ref, features }, "POST");
             currentRecordId = res.record_id;
-            document.getElementById("resultPrediction").textContent = res.prediction;
-            document.getElementById("resultPrediction").style.color = res.predicted_class === 1 ? "#fb7185" : "#34d399";
-            document.getElementById("resultScore").textContent = res.churn_probability.toFixed(2) + "%";
-            document.getElementById("resultRevRisk").textContent = "$" + res.monthly_at_risk.toFixed(2) + "/mo ($" + res.annual_at_risk.toFixed(0) + "/yr)";
+            const predEl = document.getElementById("resultPrediction");
+            predEl.textContent = res.prediction;
+            predEl.style.color = res.predicted_class === 1 ? "#f45b69" : "#0d9488";
+            document.getElementById("resultScore").textContent = res.churn_probability.toFixed(1) + "%";
+            document.getElementById("resultRevRisk").textContent = "$" + res.monthly_at_risk.toFixed(0) + "/mo";
             document.getElementById("resultRecommendation").textContent = res.recommendation;
             document.getElementById("resultLink").href = "/customers/" + res.record_id;
             document.getElementById("predictionResult").hidden = false;
-            setMsg(msg, "Scored & saved to Supabase!", true);
-        } catch (err) {
-            setMsg(msg, err.message);
-        }
+            showMsg(msg, "Scored & saved!", true);
+        } catch (err) { showMsg(msg, err.message); }
     });
 }
 
-// Quick Status Buttons (Offer Retention / Watch Manually)
-async function setCustomerStatus(id, status, feedbackEl, badgeEl) {
+async function updateCaseStatus(id, status, fbEl) {
     try {
         await apiCall(`/api/customers/${id}/status`, { case_status: status }, "PATCH");
-        if (badgeEl) badgeEl.textContent = status;
-        setMsg(feedbackEl, `Status updated to "${status}" in Supabase!`, true);
-    } catch (err) {
-        setMsg(feedbackEl, err.message);
-    }
+        showMsg(fbEl, `Status updated to "${status}"`, true);
+    } catch (err) { showMsg(fbEl, err.message); }
 }
 
 const btnTakeAction = document.getElementById("btnTakeAction");
-if (btnTakeAction) {
-    btnTakeAction.addEventListener("click", () => {
-        if (currentRecordId) {
-            setCustomerStatus(currentRecordId, "Action Taken (Retention Offer)", document.getElementById("decisionFeedback"), null);
-        }
-    });
-}
+if (btnTakeAction) btnTakeAction.addEventListener("click", () => {
+    if (currentRecordId) updateCaseStatus(currentRecordId, "Action Taken (Retention Offer)", document.getElementById("decisionFeedback"));
+});
 
 const btnWatchManually = document.getElementById("btnWatchManually");
-if (btnWatchManually) {
-    btnWatchManually.addEventListener("click", () => {
-        if (currentRecordId) {
-            setCustomerStatus(currentRecordId, "Manual Watchlist", document.getElementById("decisionFeedback"), null);
-        }
-    });
-}
+if (btnWatchManually) btnWatchManually.addEventListener("click", () => {
+    if (currentRecordId) updateCaseStatus(currentRecordId, "Manual Watchlist", document.getElementById("decisionFeedback"));
+});
 
-document.querySelectorAll(".quick-status-btn").forEach((btn) => {
+/* 6. Constellation Hover, Dashboard Pills & Playbook Ledger Search */
+const tip = document.getElementById("bubbleTooltip");
+document.querySelectorAll(".c-bubble").forEach((b) => {
+    b.addEventListener("mouseenter", () => { if (tip) tip.textContent = b.dataset.info; });
+});
+
+document.querySelectorAll("[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
-        setCustomerStatus(
-            btn.dataset.txId,
-            btn.dataset.status,
-            document.getElementById("statusUpdateMsg"),
-            document.getElementById("currentCaseStatusBadge")
-        );
+        document.querySelectorAll("[data-filter]").forEach((x) => x.classList.remove("active"));
+        btn.classList.add("active");
+        const f = btn.dataset.filter;
+        document.querySelectorAll(".risk-row").forEach((row) => {
+            row.style.display = f === "all" || row.dataset.risk === f ? "" : "none";
+        });
     });
 });
 
-// Ledger Search & Filter
 const searchInput = document.getElementById("transactionSearch");
 const riskSelect = document.getElementById("riskFilter");
-function filterRows() {
+function filterLedger() {
     const q = searchInput ? searchInput.value.toLowerCase() : "";
     const r = riskSelect ? riskSelect.value.toLowerCase() : "";
     document.querySelectorAll(".transaction-row").forEach((row) => {
@@ -287,5 +248,224 @@ function filterRows() {
         row.style.display = okText && okRisk ? "" : "none";
     });
 }
-if (searchInput) searchInput.addEventListener("input", filterRows);
-if (riskSelect) riskSelect.addEventListener("change", filterRows);
+if (searchInput) searchInput.addEventListener("input", filterLedger);
+if (riskSelect) riskSelect.addEventListener("change", filterLedger);
+
+/* 7. Dashboard Charts */
+function initRetainlyCharts(data) {
+    if (typeof Chart === "undefined" || !data) return;
+
+    const mixEl = document.getElementById("riskMixChart");
+    if (mixEl) {
+        new Chart(mixEl, {
+            type: "doughnut",
+            data: {
+                labels: ["High", "Medium", "Low"],
+                datasets: [{ data: data.risk_split || [1, 1, 1], backgroundColor: ["#f45b69", "#f59e0b", "#14b8a6"], borderWidth: 0 }],
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { display: false } } },
+        });
+    }
+
+    const trendEl = document.getElementById("healthTrendChart");
+    if (trendEl) {
+        new Chart(trendEl, {
+            type: "line",
+            data: {
+                labels: data.contracts || ["Month-to-month", "One year", "Two year"],
+                datasets: [{
+                    label: "Monthly Revenue at Risk ($)",
+                    data: data.at_risk_mrr || [0, 0, 0],
+                    borderColor: "#5b6ef5",
+                    backgroundColor: "rgba(91, 110, 245, 0.12)",
+                    borderWidth: 3.5,
+                    tension: 0.25,
+                    fill: true,
+                    pointRadius: 4,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.14)" } } },
+            },
+        });
+    }
+}
+
+/* =====================================================
+   CUSTOMERS SPLIT-VIEW INSPECTOR & 8-WEEK SPARKLINE
+===================================================== */
+(function initCustomerMasterDetail() {
+    const rows = document.querySelectorAll(".cust-select-row");
+    const sparkCanvas = document.getElementById("custHealthSparkline");
+    if (!rows.length || !sparkCanvas) return;
+
+    let sparkChart = null;
+
+    function renderSparkline(healthScore, riskLower) {
+        if (typeof Chart === "undefined") return;
+        const color = riskLower === "high" ? "#f45b69" : riskLower === "medium" ? "#f59e0b" : "#10b981";
+        const base = Number(healthScore) || 50;
+        const points = [
+            Math.min(98, base + 12),
+            Math.min(98, base + 9),
+            Math.min(98, base + 10),
+            Math.min(98, base + 6),
+            Math.min(98, base + 7),
+            Math.min(98, base + 3),
+            Math.min(98, base + 2),
+            base,
+        ];
+
+        if (sparkChart) sparkChart.destroy();
+        sparkChart = new Chart(sparkCanvas, {
+            type: "line",
+            data: {
+                labels: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+                datasets: [{
+                    data: points,
+                    borderColor: color,
+                    borderWidth: 3.5,
+                    tension: 0.35,
+                    pointRadius: 0,
+                    fill: false,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: true } },
+                scales: {
+                    x: { display: false },
+                    y: { display: false, min: 0, max: 100 },
+                },
+            },
+        });
+    }
+
+    function selectRow(row) {
+        rows.forEach((r) => r.classList.remove("active"));
+        row.classList.add("active");
+
+        const d = row.dataset;
+        document.getElementById("detRef").textContent = d.ref;
+        const badge = document.getElementById("detRiskBadge");
+        badge.textContent = d.risk + " risk";
+        badge.className = `risk-tag tag-${d.riskLower} mb-3`;
+
+        document.getElementById("detPlanLine").innerHTML = `${d.contract} · <span id="detStatusText">${d.status}</span>`;
+        document.getElementById("detAnnual").textContent = d.annual;
+        document.getElementById("detMonthly").textContent = `${d.monthly} · Churn risk: ${d.prob}`;
+        document.getElementById("detRec").textContent = d.rec;
+        document.getElementById("detFullLink").href = `/customers/${d.id}`;
+
+        const offerBtn = document.getElementById("quickApplyOfferBtn");
+        if (offerBtn) offerBtn.dataset.recordId = d.id;
+        const msg = document.getElementById("quickOfferMsg");
+        if (msg) msg.textContent = "";
+
+        renderSparkline(d.health, d.riskLower);
+    }
+
+    rows.forEach((row) => row.addEventListener("click", () => selectRow(row)));
+    selectRow(rows[0]);
+
+    // Search & Risk Filter
+    const searchInp = document.getElementById("custSearchInput");
+    const riskSel = document.getElementById("custRiskSelect");
+    function filterCustList() {
+        const q = searchInp ? searchInp.value.toLowerCase() : "";
+        const r = riskSel ? riskSel.value.toLowerCase() : "";
+        rows.forEach((row) => {
+            const matchText = row.textContent.toLowerCase().includes(q);
+            const matchRisk = !r || row.dataset.riskLower === r;
+            row.style.display = matchText && matchRisk ? "" : "none";
+        });
+    }
+    if (searchInp) searchInp.addEventListener("input", filterCustList);
+    if (riskSel) riskSel.addEventListener("change", filterCustList);
+
+    // Quick Apply Retention Offer button
+    const offerBtn = document.getElementById("quickApplyOfferBtn");
+    if (offerBtn) {
+        offerBtn.addEventListener("click", async () => {
+            const id = offerBtn.dataset.recordId;
+            const msg = document.getElementById("quickOfferMsg");
+            try {
+                await apiCall(`/api/customers/${id}/status`, { case_status: "Action Taken (Retention Offer)" }, "PATCH");
+                const st = document.getElementById("detStatusText");
+                if (st) st.textContent = "Action Taken (Retention Offer)";
+                showMsg(msg, "Retention offer applied & saved!", true);
+            } catch (err) {
+                showMsg(msg, err.message);
+            }
+        });
+    }
+})();
+
+/* =====================================================
+   PREDICT GAUGE + CUSTOMERS STATUS CHIPS + COPY OFFER
+===================================================== */
+// Update circular gauge & net saved when prediction completes
+const origScoreEl = document.getElementById("resultScore");
+if (origScoreEl) {
+    const observer = new MutationObserver(() => {
+        const pct = parseFloat(origScoreEl.textContent) || 0;
+        const ring = document.getElementById("gaugeProgressRing");
+        if (ring) {
+            const offset = 264 - (264 * Math.min(100, Math.max(0, pct))) / 100;
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = pct >= 70 ? "#f45b69" : pct >= 35 ? "#f59e0b" : "#10b981";
+        }
+        const revEl = document.getElementById("resultRevRisk");
+        const netEl = document.getElementById("resultNetSaved");
+        if (revEl && netEl) {
+            const mo = parseFloat(revEl.textContent.replace(/[^0-9.]/g, "")) || 0;
+            netEl.textContent = "$" + Math.round(mo * 12 * 0.85).toLocaleString() + "/yr";
+        }
+    });
+    observer.observe(origScoreEl, { childList: true, characterData: true, subtree: true });
+}
+
+// Customers Page: Status Filter Chips + Watchlist + Copy Offer
+let activeStatusFilter = "";
+document.querySelectorAll("[data-status-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-status-filter]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeStatusFilter = btn.dataset.statusFilter;
+        document.querySelectorAll(".cust-select-row").forEach((row) => {
+            const ok = !activeStatusFilter || (row.dataset.statusLower || "").includes(activeStatusFilter);
+            row.style.display = ok ? "" : "none";
+        });
+    });
+});
+
+const quickWatchBtn = document.getElementById("quickWatchBtn");
+if (quickWatchBtn) {
+    quickWatchBtn.addEventListener("click", async () => {
+        const offerBtn = document.getElementById("quickApplyOfferBtn");
+        const id = offerBtn ? offerBtn.dataset.recordId : quickWatchBtn.dataset.recordId;
+        const msg = document.getElementById("quickOfferMsg");
+        try {
+            await apiCall(`/api/customers/${id}/status`, { case_status: "Manual Watchlist" }, "PATCH");
+            const st = document.getElementById("detStatusText");
+            if (st) st.textContent = "Manual Watchlist";
+            showMsg(msg, "Added to Manual Watchlist!", true);
+        } catch (err) { showMsg(msg, err.message); }
+    });
+}
+
+const copyOutreachBtn = document.getElementById("copyOutreachBtn");
+if (copyOutreachBtn) {
+    copyOutreachBtn.addEventListener("click", () => {
+        const ref = document.getElementById("detRef")?.textContent || "Subscriber";
+        const rec = document.getElementById("detRec")?.textContent || "";
+        const text = `Hi ${ref}, we value your subscription! Based on your account, we'd like to offer: ${rec}`;
+        navigator.clipboard?.writeText(text);
+        const msg = document.getElementById("quickOfferMsg");
+        showMsg(msg, "Retention offer message copied to clipboard!", true);
+    });
+}

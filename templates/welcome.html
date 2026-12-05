@@ -1,515 +1,589 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChurnGuard AI | 3D Subscriber Risk &amp; Revenue Protection</title>
+    <title>ChurnGuard AI | Keep the customers who keep you growing</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-
-    <script>
-        window.CSRF_TOKEN = {{ (csrf_token | default("")) | tojson }};
-    </script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
     <style>
-        :root {
-            --bg-void: #030612;
-            --emerald: #10b981;
-            --emerald-bright: #34d399;
-            --cyan-bright: #22d3ee;
-            --violet-bright: #a78bfa;
-            --rose-bright: #fb7185;
-            --amber-bright: #fbbf24;
-            --glass-bg: rgba(12, 18, 38, 0.72);
-            --glass-border: rgba(255, 255, 255, 0.12);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            background-color: var(--bg-void);
-            background-image:
-                radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.16), transparent 42%),
-                radial-gradient(circle at 85% 22%, rgba(139, 92, 246, 0.20), transparent 45%),
-                radial-gradient(circle at 50% 90%, rgba(34, 211, 238, 0.12), transparent 50%);
-            color: #f8fafc;
-            font-family: 'Inter', sans-serif;
-            min-height: 100vh;
+        /* =====================================================
+           UPGRADED ANIMATED AURORA + DOT GRID + 3D BACKGROUND
+        ===================================================== */
+        body.home-aurora-body {
+            background: #eef4ff;
+            position: relative;
             overflow-x: hidden;
         }
 
-        .mono { font-family: 'JetBrains Mono', monospace; }
-        a { text-decoration: none; color: inherit; }
+        .aurora-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background: linear-gradient(135deg, #e0ecff 0%, #e6faf6 48%, #f3e8ff 82%, #fff0e6 100%);
+        }
 
-        #welcome-bg-canvas {
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: 0.72;
+            will-change: transform;
+        }
+
+        .blob-1 {
+            width: 560px;
+            height: 560px;
+            top: -140px;
+            left: -120px;
+            background: radial-gradient(circle, #93c5fd 0%, #c7d2fe 60%, transparent 100%);
+            animation: driftOne 16s ease-in-out infinite alternate;
+        }
+
+        .blob-2 {
+            width: 520px;
+            height: 520px;
+            top: -100px;
+            right: -100px;
+            background: radial-gradient(circle, #5eead4 0%, #a5f3fc 60%, transparent 100%);
+            animation: driftTwo 18s ease-in-out infinite alternate;
+        }
+
+        .blob-3 {
+            width: 500px;
+            height: 500px;
+            bottom: -140px;
+            left: 22%;
+            background: radial-gradient(circle, #d8b4fe 0%, #fbcfe8 60%, transparent 100%);
+            animation: driftThree 20s ease-in-out infinite alternate;
+        }
+
+        .blob-4 {
+            width: 480px;
+            height: 480px;
+            bottom: -120px;
+            right: 8%;
+            background: radial-gradient(circle, #fed7aa 0%, #fecdd3 60%, transparent 100%);
+            animation: driftOne 22s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes driftOne {
+            0% { transform: translate(0px, 0px) scale(1); }
+            100% { transform: translate(70px, 50px) scale(1.12); }
+        }
+
+        @keyframes driftTwo {
+            0% { transform: translate(0px, 0px) scale(1); }
+            100% { transform: translate(-65px, 60px) scale(1.15); }
+        }
+
+        @keyframes driftThree {
+            0% { transform: translate(0px, 0px) scale(1); }
+            100% { transform: translate(55px, -55px) scale(1.1); }
+        }
+
+        /* Crisp Modern SaaS Dot Grid */
+        .dot-grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(91, 110, 245, 0.16) 1px, transparent 1px);
+            background-size: 28px 28px;
+            mask-image: radial-gradient(circle at 50% 40%, black 45%, transparent 95%);
+            -webkit-mask-image: radial-gradient(circle at 50% 40%, black 45%, transparent 95%);
+        }
+
+        #home-3d-canvas {
             position: fixed;
             inset: 0;
             width: 100vw;
             height: 100vh;
-            z-index: 0;
+            z-index: 2;
             pointer-events: none;
         }
 
-        .welcome-shell {
+        .welcome-wrap {
             position: relative;
-            z-index: 2;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 20px 24px 28px;
-            max-width: 1320px;
-            margin: 0 auto;
+            z-index: 5;
         }
 
-        /* Floating Top Bar */
-        .top-glass-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 22px;
-            border-radius: 18px;
-            background: rgba(10, 15, 32, 0.75);
-            backdrop-filter: blur(24px);
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-        }
-
-        .brand-pill {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-        }
-
-        .brand-logo-3d {
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(135deg, var(--emerald-bright), var(--violet-bright));
-            color: #030612;
-            font-size: 18px;
-            font-weight: 800;
-            box-shadow: 0 0 22px rgba(52, 211, 153, 0.45);
-        }
-
-        .pulse-dot {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--emerald-bright);
-            box-shadow: 0 0 10px var(--emerald-bright);
-            animation: pulse 1.8s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(0.8); }
-        }
-
-        /* Main 3D Split Hero */
-        .hero-3d-container {
-            display: grid;
-            grid-template-columns: 1.08fr 0.92fr;
-            gap: 36px;
-            align-items: center;
-            margin: auto 0;
-            padding: 28px 0;
-        }
-
-        .hero-glass-card {
+        /* Rotating 3D Orbit System on Right Side */
+        .hero-orbit-stage {
             position: relative;
-            padding: 40px;
-            border-radius: 28px;
-            background: var(--glass-bg);
-            backdrop-filter: blur(28px);
-            border: 1px solid rgba(52, 211, 153, 0.35);
-            box-shadow: 0 35px 90px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(52, 211, 153, 0.08);
+            height: 410px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .orbit-system {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            transform: rotateX(58deg) rotateZ(-12deg);
             transform-style: preserve-3d;
-            transition: transform 0.22s ease;
         }
 
-        .eyebrow-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(52, 211, 153, 0.12);
-            border: 1px solid rgba(52, 211, 153, 0.35);
-            color: var(--emerald-bright);
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            margin-bottom: 14px;
-        }
-
-        .hero-glass-card h1 {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: clamp(32px, 3.8vw, 50px);
-            font-weight: 800;
-            line-height: 1.12;
-            letter-spacing: -1px;
-            margin-bottom: 14px;
-        }
-
-        .grad-title {
-            background: linear-gradient(90deg, var(--emerald-bright), var(--cyan-bright), var(--violet-bright));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        /* Interactive Live Simulator Box */
-        .sim-widget {
-            padding: 16px 18px;
-            border-radius: 18px;
-            background: rgba(5, 9, 22, 0.82);
-            border: 1px solid rgba(167, 139, 250, 0.32);
-            margin-bottom: 24px;
-        }
-
-        .sim-select {
-            width: 100%;
-            padding: 8px 10px;
-            border-radius: 10px;
-            background: #090e20;
-            border: 1px solid var(--glass-border);
-            color: #fff;
-            font-size: 12.5px;
-            outline: none;
-        }
-
-        .risk-pill-high {
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(244, 63, 94, 0.2);
-            border: 1px solid rgba(244, 63, 94, 0.45);
-            color: var(--rose-bright);
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .risk-pill-med {
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(245, 158, 11, 0.2);
-            border: 1px solid rgba(245, 158, 11, 0.45);
-            color: var(--amber-bright);
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .risk-pill-low {
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(16, 185, 129, 0.2);
-            border: 1px solid rgba(16, 185, 129, 0.45);
-            color: var(--emerald-bright);
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        /* Buttons */
-        .btn-glow-primary {
-            position: relative;
-            overflow: hidden;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 13px 22px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, var(--emerald-bright), var(--cyan-bright));
-            color: #030612;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 800;
-            font-size: 13.5px;
-            box-shadow: 0 12px 30px rgba(52, 211, 153, 0.35);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .btn-glow-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 16px 38px rgba(34, 211, 238, 0.48);
-            color: #030612;
-        }
-
-        .btn-glass-outline {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 13px 20px;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--glass-border);
-            color: #fff;
-            font-weight: 600;
-            font-size: 13.5px;
-            transition: all 0.2s ease;
-        }
-
-        .btn-glass-outline:hover {
-            border-color: var(--emerald-bright);
-            color: var(--emerald-bright);
-            background: rgba(52, 211, 153, 0.1);
-        }
-
-        /* Right 3D Interactive Stage */
-        .stage-3d-box {
-            position: relative;
-            height: 490px;
-            border-radius: 28px;
-            background: radial-gradient(circle at center, rgba(16, 185, 129, 0.16), rgba(139, 92, 246, 0.14), rgba(9, 13, 28, 0.78));
-            backdrop-filter: blur(22px);
-            border: 1px solid rgba(167, 139, 250, 0.38);
-            box-shadow: 0 32px 85px rgba(0, 0, 0, 0.82);
-            overflow: hidden;
-            transform-style: preserve-3d;
-            transition: transform 0.22s ease;
-        }
-
-        #stage-3d-canvas {
+        .orbit-ring-outer {
             position: absolute;
             inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
+            border-radius: 50%;
+            border: 2px dashed rgba(91, 110, 245, 0.42);
+            animation: spinOrbit 18s linear infinite;
+            transform-style: preserve-3d;
         }
 
-        .floating-holo-badge {
+        .orbit-ring-inner {
             position: absolute;
-            z-index: 3;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
-            border-radius: 16px;
-            background: rgba(12, 18, 38, 0.86);
-            backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
-            animation: holoFloat 4.6s ease-in-out infinite alternate;
+            inset: 44px;
+            border-radius: 50%;
+            border: 2px solid rgba(20, 184, 166, 0.36);
+            animation: spinOrbitReverse 12s linear infinite;
+            transform-style: preserve-3d;
         }
 
-        .badge-pos-1 { top: 22px; left: 22px; }
-        .badge-pos-2 { bottom: 58px; right: 22px; animation-delay: -2.3s; }
-
-        @keyframes holoFloat {
-            0% { transform: translateY(0px); }
-            100% { transform: translateY(-10px); }
-        }
-
-        .stage-hud-footer {
+        .orbit-dot {
             position: absolute;
-            bottom: 16px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            box-shadow: 0 0 14px rgba(91, 110, 245, 0.55);
+        }
+
+        .dot-1 { top: -7px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #5b6ef5, #38bdf8); }
+        .dot-2 { bottom: -7px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #f45b69, #fb923c); box-shadow: 0 0 14px rgba(244, 91, 105, 0.55); }
+        .dot-3 { top: 50%; right: -7px; transform: translateY(-50%); background: linear-gradient(135deg, #10b981, #2dd4bf); box-shadow: 0 0 14px rgba(16, 185, 129, 0.55); }
+
+        .orbit-core-badge {
+            position: absolute;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%);
-            z-index: 3;
-            white-space: nowrap;
-            padding: 7px 16px;
-            border-radius: 999px;
-            background: rgba(5, 8, 20, 0.86);
-            border: 1px solid var(--glass-border);
-            font-size: 10.5px;
-            color: #cbd5e1;
-            letter-spacing: 1px;
-        }
-
-        /* Bottom Feature Strip */
-        .bottom-metrics-strip {
+            transform: translate(-50%, -50%);
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(204, 251, 241, 0.78));
+            border: 2px solid #fff;
+            box-shadow: 0 16px 35px rgba(91, 110, 245, 0.2);
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+            place-items: center;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--ink);
+            z-index: 2;
         }
 
-        .strip-item {
-            padding: 14px 18px;
-            border-radius: 16px;
-            background: rgba(12, 18, 38, 0.62);
-            backdrop-filter: blur(18px);
-            border: 1px solid var(--glass-border);
-            display: flex;
+        @keyframes spinOrbit {
+            0% { transform: rotateZ(0deg); }
+            100% { transform: rotateZ(360deg); }
+        }
+
+        @keyframes spinOrbitReverse {
+            0% { transform: rotateZ(360deg); }
+            100% { transform: rotateZ(0deg); }
+        }
+
+        .card-pos-rev { top: 2%; left: 2%; width: 205px; z-index: 4; }
+        .card-pos-churn { top: 34%; right: 0%; width: 200px; z-index: 4; }
+        .card-pos-action { bottom: 2%; left: 10%; width: 245px; z-index: 4; }
+
+        /* Sections */
+        .home-section { margin-top: 56px; }
+        .section-head { text-align: center; max-width: 620px; margin: 0 auto 28px; }
+        .section-eyebrow {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid #fff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: var(--indigo);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .section-head h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+        .section-head p { font-size: 14.5px; color: var(--ink-soft); margin: 0; }
+
+        .mini-sim-panel {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(204, 251, 241, 0.56));
+            backdrop-filter: blur(24px);
+            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            border-radius: 24px;
+            padding: 26px 28px;
+            box-shadow: 0 22px 50px rgba(30, 41, 59, 0.08);
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 28px;
             align-items: center;
+        }
+
+        .sim-output-card {
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid #fff;
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .step-card {
+            background: rgba(255, 255, 255, 0.62);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 255, 255, 0.86);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 18px 42px rgba(30, 41, 59, 0.07);
+        }
+
+        .step-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #5b6ef5, #38bdf8);
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 18px rgba(91, 110, 245, 0.25);
+        }
+
+        .step-card h5 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+        .step-card p { font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.55; }
+
+        .cta-glass-banner {
+            margin-top: 56px;
+            padding: 36px 32px;
+            border-radius: 26px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(219, 234, 254, 0.68), rgba(204, 251, 241, 0.68));
+            backdrop-filter: blur(24px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 22px 50px rgba(30, 41, 59, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .welcome-footer {
+            margin-top: 36px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(148, 163, 184, 0.22);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
             gap: 12px;
+            font-size: 12.5px;
+            color: var(--ink-soft);
         }
 
         @media (max-width: 992px) {
-            .hero-3d-container { grid-template-columns: 1fr; }
-            .stage-3d-box { height: 370px; }
-            .bottom-metrics-strip { grid-template-columns: 1fr; }
+            .mini-sim-panel, .steps-grid { grid-template-columns: 1fr; }
+            .hero-orbit-stage { height: 340px; }
         }
     </style>
 </head>
-<body>
+<body class="home-aurora-body">
 
-<canvas id="welcome-bg-canvas"></canvas>
+<!-- Multi-Layer Animated Pastel Background -->
+<div class="aurora-bg-layer">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+</div>
+<div class="dot-grid-overlay"></div>
+<div id="home-3d-canvas"></div>
 
-<div class="welcome-shell">
-    <!-- Top Glass Bar -->
-    <header class="top-glass-bar">
-        <div class="brand-pill">
-            <div class="brand-logo-3d"><i class="bi bi-shield-shaded"></i></div>
-            <div>
-                <strong style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px;">ChurnGuard <span style="color: var(--emerald-bright);">AI</span></strong>
-                <small class="d-block mono" style="font-size: 9.5px; color: var(--violet-bright); letter-spacing: 1.2px;">REVENUE &amp; RISK OS</small>
-            </div>
-        </div>
-
-        <div class="d-none d-md-flex align-items-center gap-3 mono" style="font-size: 11px; color: #cbd5e1;">
-            <span><span class="pulse-dot"></span> 3D SPATIAL ENGINE</span>
-            <span>·</span>
-            <span>19-FEATURE RANDOM FOREST</span>
-            <span>·</span>
-            <span>SUPABASE CLOUD</span>
-        </div>
-
-        <div class="d-flex gap-2">
-            <a href="/login" class="btn-glass-outline" style="padding: 8px 16px; font-size: 12.5px;">Sign In</a>
-            <a href="/register" class="btn-glow-primary" style="padding: 8px 16px; font-size: 12.5px;">Get Started</a>
+<div class="welcome-wrap">
+    <!-- Top Navigation -->
+    <header class="welcome-nav">
+        <a href="/" class="brand-mark">
+            <span class="brand-gem"></span>
+            <span>ChurnGuard</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="#how-it-works" class="btn-frosted-sm d-none d-md-inline-flex">How it works</a>
+            <a href="#live-preview" class="btn-frosted-sm d-none d-md-inline-flex">Live preview</a>
+            <a href="/login" class="pill-login-btn">Log in</a>
         </div>
     </header>
 
-    <!-- Main 3D Split Section -->
-    <section class="hero-3d-container">
-        <!-- Left Interactive Glass Card -->
-        <div class="hero-glass-card tilt-card">
-            <div class="eyebrow-badge">
-                <i class="bi bi-stars"></i> CUSTOMER RISK &amp; REVENUE INTELLIGENCE
-            </div>
-
-            <h1>
-                Stop Subscriber Churn.<br>
-                <span class="grad-title">Protect Recurring Revenue.</span>
-            </h1>
-
-            <p style="color: #cbd5e1; font-size: 14.5px; line-height: 1.7; margin-bottom: 22px;">
-                Detect high-risk telecom accounts before cancellation, quantify monthly &amp; annual revenue at risk, and deploy AI-recommended retention offers in one click.
-            </p>
-
-            <!-- Live Interactive Risk Simulator -->
-            <div class="sim-widget">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="mono" style="font-size: 11px; color: var(--cyan-bright); font-weight: 700;">
-                        <i class="bi bi-sliders"></i> LIVE CHURN &amp; REVENUE SIMULATOR
-                    </span>
-                    <span id="simRiskBadge" class="risk-pill-high mono">82% HIGH RISK</span>
-                </div>
-                <div class="row g-2 align-items-center">
-                    <div class="col-6">
-                        <label style="font-size: 10.5px; color: #94a3b8;">Contract Term</label>
-                        <select id="simContract" class="sim-select">
-                            <option value="82" selected>Month-to-month</option>
-                            <option value="39">One year contract</option>
-                            <option value="11">Two year contract</option>
-                        </select>
-                    </div>
-                    <div class="col-6">
-                        <label style="font-size: 10.5px; color: #94a3b8;">Monthly Bill: <strong id="simBillText" class="mono text-white">$85</strong></label>
-                        <input type="range" id="simBillRange" min="25" max="120" value="85" class="form-range mt-1">
-                    </div>
-                </div>
-                <div class="d-flex justify-content-between mt-2 pt-2 mono" style="border-top: 1px solid rgba(255,255,255,0.08); font-size: 11.5px;">
-                    <span style="color: #94a3b8;">Annual Revenue at Risk:</span>
-                    <strong id="simArrText" style="color: var(--rose-bright);">$1,020 / year</strong>
-                </div>
-            </div>
-
-            <div class="d-flex flex-wrap gap-3">
-                <a href="/login" class="btn-glow-primary">
-                    <i class="bi bi-box-arrow-in-right"></i> Sign In to Dashboard
-                </a>
-                <a href="/register" class="btn-glass-outline">
-                    <i class="bi bi-person-plus"></i> Create Account
-                </a>
+    <!-- Hero Section -->
+    <section class="welcome-hero">
+        <div class="hero-copy">
+            <span class="section-eyebrow">AI Revenue &amp; Retention OS</span>
+            <h1>Keep the<br>customers who<br>keep you<br>growing.</h1>
+            <p>ChurnGuard scores every account for churn risk, predicts the revenue you could lose, and tells your team exactly what to do next.</p>
+            <div class="hero-actions">
+                <a href="/login" class="btn-indigo-pill">Get started</a>
+                <a href="/login" class="btn-indigo-pill">Get started free</a>
             </div>
         </div>
 
-        <!-- Right 3D Interactive Holographic Core -->
-        <div class="stage-3d-box tilt-card" id="stageBox">
-            <canvas id="stage-3d-canvas"></canvas>
-
-            <div class="floating-holo-badge badge-pos-1">
-                <div style="width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(244,63,94,0.2); color: var(--rose-bright); font-size: 18px;">
-                    <i class="bi bi-graph-down-arrow"></i>
+        <!-- Right Side: Continuously Rotating 3D Orbit + Floating Metric Cards -->
+        <div class="hero-orbit-stage">
+            <div class="orbit-system">
+                <div class="orbit-ring-outer">
+                    <span class="orbit-dot dot-1"></span>
+                    <span class="orbit-dot dot-2"></span>
                 </div>
-                <div>
-                    <small style="display: block; font-size: 9.5px; color: #94a3b8;">MONTHLY MRR AT RISK</small>
-                    <strong class="mono" style="font-size: 14.5px; color: #fff;">$14,820 / mo</strong>
+                <div class="orbit-ring-inner">
+                    <span class="orbit-dot dot-3"></span>
                 </div>
             </div>
 
-            <div class="floating-holo-badge badge-pos-2">
-                <div style="width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(16,185,129,0.2); color: var(--emerald-bright); font-size: 18px;">
-                    <i class="bi bi-gift-fill"></i>
-                </div>
-                <div>
-                    <small style="display: block; font-size: 9.5px; color: #94a3b8;">AI RETENTION ACTION</small>
-                    <strong style="font-size: 12.5px; color: var(--emerald-bright);">15% Annual Contract Offer</strong>
-                </div>
+            <div class="orbit-core-badge">
+                <span>RF-19D<br>AI Core</span>
             </div>
 
-            <div class="stage-hud-footer mono">
-                <i class="bi bi-mouse text-info"></i> MOVE CURSOR TO ROTATE 3D RETENTION CORE
+            <div class="float-metric-card card-pos-rev tilt-3d">
+                <span class="fm-label">Revenue at risk</span>
+                <div class="fm-val-red">$2.31M</div>
+                <div class="fm-bar-track"><div class="fm-bar-fill"></div></div>
+            </div>
+
+            <div class="float-metric-card card-pos-churn tilt-3d">
+                <span class="fm-label">Predicted churn</span>
+                <div class="fm-val-dark">18%</div>
+                <span class="fm-trend-teal">▼ 3 pts after plan</span>
+            </div>
+
+            <div class="float-metric-card card-pos-action tilt-3d">
+                <span class="fm-label">Next best action</span>
+                <div class="fm-action-text">Call Northwind’s sponsor this week</div>
             </div>
         </div>
     </section>
 
-    <!-- Bottom Telemetry Strip -->
-    <footer class="bottom-metrics-strip">
-        <div class="strip-item">
-            <i class="bi bi-speedometer2" style="font-size: 22px; color: var(--emerald-bright);"></i>
+    <!-- 3 Feature Cards -->
+    <section class="welcome-features">
+        <div class="feat-glass-card tilt-3d">
+            <div class="feat-art art-skyline">
+                <svg viewBox="0 0 220 110" fill="none">
+                    <circle cx="152" cy="30" r="14" fill="#ffffff" fill-opacity="0.9"/>
+                    <rect x="20" y="45" width="18" height="55" rx="3" fill="#818cf8"/>
+                    <rect x="44" y="25" width="32" height="75" rx="4" fill="#4f6bed"/>
+                    <rect x="52" y="34" width="5" height="5" rx="1" fill="#e0e7ff"/>
+                    <rect x="61" y="34" width="5" height="5" rx="1" fill="#e0e7ff"/>
+                    <rect x="82" y="52" width="24" height="48" rx="3" fill="#7c8ff7"/>
+                    <rect x="112" y="16" width="36" height="84" rx="4" fill="#4358d6"/>
+                    <rect x="120" y="26" width="5" height="5" rx="1" fill="#e0e7ff"/>
+                    <rect x="129" y="26" width="5" height="5" rx="1" fill="#e0e7ff"/>
+                    <rect x="120" y="37" width="5" height="5" rx="1" fill="#e0e7ff"/>
+                    <rect x="154" y="40" width="26" height="60" rx="3" fill="#6378f2"/>
+                    <rect x="186" y="60" width="16" height="40" rx="3" fill="#93a5fa"/>
+                </svg>
+            </div>
+            <h5>Built for growing companies</h5>
+            <p>One view of every account across your whole business.</p>
+        </div>
+
+        <div class="feat-glass-card tilt-3d">
+            <div class="feat-art art-team">
+                <svg viewBox="0 0 220 110" fill="none">
+                    <circle cx="72" cy="40" r="18" fill="#fdba74"/>
+                    <path d="M54 38 C54 24, 90 24, 90 38 C85 32, 60 32, 54 38Z" fill="#334155"/>
+                    <path d="M40 100 C40 72, 104 72, 104 100 Z" fill="#4f6bed"/>
+                    <circle cx="148" cy="42" r="18" fill="#fbbf93"/>
+                    <path d="M130 40 C130 25, 166 25, 166 40 C160 33, 136 33, 130 40Z" fill="#475569"/>
+                    <path d="M116 100 C116 74, 180 74, 180 100 Z" fill="#10b981"/>
+                </svg>
+            </div>
+            <h5>Your team, aligned</h5>
+            <p>Every risk has an owner and a clear next step.</p>
+        </div>
+
+        <div class="feat-glass-card tilt-3d">
+            <div class="feat-art art-chart">
+                <svg viewBox="0 0 220 110" fill="none">
+                    <rect x="24" y="64" width="16" height="28" rx="4" fill="#6378f2"/>
+                    <rect x="48" y="46" width="16" height="46" rx="4" fill="#5268ea"/>
+                    <rect x="72" y="56" width="16" height="36" rx="4" fill="#7c8ff7"/>
+                    <rect x="96" y="30" width="16" height="62" rx="4" fill="#4358d6"/>
+                    <path d="M130 74 L152 50 L172 58 L194 30" stroke="#0d9488" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h5>Clear numbers</h5>
+            <p>Revenue at risk, shown in dollars rather than guesses.</p>
+        </div>
+    </section>
+
+    <!-- Live Interactive Churn & Revenue Preview -->
+    <section id="live-preview" class="home-section">
+        <div class="section-head">
+            <span class="section-eyebrow">Interactive Preview</span>
+            <h2>See revenue at risk in real time</h2>
+            <p>Adjust contract term and monthly billing below to preview how ChurnGuard scores account exposure.</p>
+        </div>
+
+        <div class="mini-sim-panel tilt-3d">
             <div>
-                <strong style="display: block; font-size: 13px;">Customer Risk Dashboard</strong>
-                <small style="color: #94a3b8; font-size: 11.5px;">Real-time Random Forest churn scoring</small>
+                <div class="mb-3">
+                    <label class="p-label" for="homeContractSim">Contract Billing Term</label>
+                    <select id="homeContractSim" class="p-input">
+                        <option value="82" selected>Month-to-month (Highest churn risk)</option>
+                        <option value="39">One year contract (Moderate risk)</option>
+                        <option value="12">Two year contract (Low risk)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <label class="p-label m-0" for="homeBillSim">Monthly Subscription Bill</label>
+                        <strong id="homeBillVal" class="mono" style="color: var(--indigo);">$85 / mo</strong>
+                    </div>
+                    <input type="range" id="homeBillSim" min="25" max="140" value="85" class="form-range">
+                </div>
+            </div>
+
+            <div class="sim-output-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="kpi-lbl">Predicted Risk</span>
+                    <span id="homeRiskTag" class="risk-tag tag-high mono">86% High</span>
+                </div>
+                <div class="kpi-num text-coral mono" id="homeArrVal">$1,020 / yr</div>
+                <p id="homeActionVal" class="panel-sub mt-1">Recommended: Offer 15% discount to convert to a 1-Year contract.</p>
             </div>
         </div>
-        <div class="strip-item">
-            <i class="bi bi-currency-dollar" style="font-size: 22px; color: var(--rose-bright);"></i>
-            <div>
-                <strong style="display: block; font-size: 13px;">Revenue at Risk Telemetry</strong>
-                <small style="color: #94a3b8; font-size: 11.5px;">Live MRR &amp; ARR churn exposure tracking</small>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="home-section">
+        <div class="section-head">
+            <span class="section-eyebrow">How ChurnGuard Works</span>
+            <h2>From raw telecom data to saved revenue</h2>
+            <p>Built on FastAPI, Supabase, and a 19-feature Random Forest pipeline.</p>
+        </div>
+
+        <div class="steps-grid">
+            <div class="step-card tilt-3d">
+                <div class="step-num">01</div>
+                <h5>Sync subscriber data</h5>
+                <p>Automatically loads and scores your telecom CSV cohort with contract, tenure, and billing signals.</p>
+            </div>
+
+            <div class="step-card tilt-3d">
+                <div class="step-num">02</div>
+                <h5>Detect high-risk accounts</h5>
+                <p>Visualise every customer on the 3D constellation and prioritise accounts by annual revenue exposure.</p>
+            </div>
+
+            <div class="step-card tilt-3d">
+                <div class="step-num">03</div>
+                <h5>Deploy retention playbooks</h5>
+                <p>Apply tailored offers like 1-year contract lock-ins or free tech support and track saved MRR live.</p>
             </div>
         </div>
-        <div class="strip-item">
-            <i class="bi bi-lightbulb" style="font-size: 22px; color: var(--violet-bright);"></i>
-            <div>
-                <strong style="display: block; font-size: 13px;">AI Retention Playbooks</strong>
-                <small style="color: #94a3b8; font-size: 11.5px;">Tailored offers &amp; 1-click status updates</small>
-            </div>
+    </section>
+
+    <!-- Bottom CTA Banner -->
+    <section class="cta-glass-banner tilt-3d">
+        <div>
+            <h3 style="font-weight: 800; margin-bottom: 6px;">Ready to protect your recurring revenue?</h3>
+            <p style="color: var(--ink-soft); margin: 0;">Create your analyst workspace and explore the live risk dashboard.</p>
         </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/register" class="btn-indigo-pill">Create free account</a>
+            <a href="/login" class="btn-frosted-pill">Log in</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="welcome-footer">
+        <div class="brand-mark" style="font-size: 14px;">
+            <span class="brand-gem" style="width: 16px; height: 16px;"></span>
+            <span>ChurnGuard AI</span>
+        </div>
+        <span>19-Feature Random Forest · Customer Risk &amp; Revenue Protection</span>
     </footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-    // 1. Ambient 3D Particle Starfield
-    (function () {
-        const bgCanvas = document.getElementById("welcome-bg-canvas");
-        if (!bgCanvas || typeof THREE === "undefined") return;
+    // 1. Upgraded 3D Iridescent Glass Orbs + Soft Constellation Network
+    (function initHome3DBackground() {
+        const container = document.getElementById("home-3d-canvas");
+        if (!container || typeof THREE === "undefined") return;
+
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.z = 35;
+        camera.position.z = 22;
 
-        const renderer = new THREE.WebGLRenderer({ canvas: bgCanvas, alpha: true, antialias: true });
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
 
-        const count = 200;
-        const positions = new Float32Array(count * 3);
-        for (let i = 0; i < count * 3; i += 3) {
-            positions[i] = (Math.random() - 0.5) * 95;
-            positions[i + 1] = (Math.random() - 0.5) * 60;
-            positions[i + 2] = (Math.random() - 0.5) * 45;
+        const light1 = new THREE.DirectionalLight(0xffffff, 2.2);
+        light1.position.set(10, 14, 14);
+        scene.add(light1);
+
+        const light2 = new THREE.DirectionalLight(0x99f6e4, 1.4);
+        light2.position.set(-12, -8, 8);
+        scene.add(light2);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+        const group = new THREE.Group();
+        scene.add(group);
+
+        const orbsData = [
+            { r: 2.4, x: -12, y: -3, z: -3, c: 0xbfdbfe },
+            { r: 1.7, x: 11.5, y: 6, z: -4, c: 0xa5f3fc },
+            { r: 1.1, x: -1.2, y: 7.8, z: -2, c: 0xc7d2fe },
+            { r: 1.5, x: 10, y: -6.2, z: -5, c: 0xa7f3d0 },
+            { r: 0.9, x: -9.5, y: 6.5, z: -6, c: 0xe9d5ff },
+            { r: 1.25, x: 2.5, y: -8.2, z: -5, c: 0xfed7aa }
+        ];
+
+        const orbs = orbsData.map((o) => {
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(o.r, 48, 48),
+                new THREE.MeshPhysicalMaterial({
+                    color: o.c,
+                    roughness: 0.1,
+                    metalness: 0.05,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.08,
+                    transparent: true,
+                    opacity: 0.82
+                })
+            );
+            mesh.position.set(o.x, o.y, o.z);
+            mesh.userData = { baseY: o.y, baseX: o.x, phase: Math.random() * Math.PI * 2 };
+            group.add(mesh);
+            return mesh;
+        });
+
+        // Subtle Floating Pastel Nodes
+        const nodeColors = [0x5b6ef5, 0x14b8a6, 0xf45b69, 0xf59e0b];
+        const nodes = [];
+        for (let i = 0; i < 32; i++) {
+            const dot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.085, 12, 12),
+                new THREE.MeshBasicMaterial({ color: nodeColors[i % nodeColors.length], transparent: true, opacity: 0.45 })
+            );
+            dot.position.set((Math.random() - 0.5) * 34, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 8 - 4);
+            group.add(dot);
+            nodes.push(dot);
         }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        const mat = new THREE.PointsMaterial({ color: 0x34d399, size: 0.25, transparent: true, opacity: 0.55 });
-        const stars = new THREE.Points(geo, mat);
-        scene.add(stars);
+
+        let mx = 0, my = 0;
+        window.addEventListener("mousemove", (e) => {
+            mx = (e.clientX / window.innerWidth - 0.5) * 1.8;
+            my = (e.clientY / window.innerHeight - 0.5) * 1.8;
+        });
 
         window.addEventListener("resize", () => {
             camera.aspect = window.innerWidth / window.innerHeight;
@@ -517,128 +591,64 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        function animateBg() {
-            requestAnimationFrame(animateBg);
-            stars.rotation.y += 0.0007;
-            stars.rotation.x += 0.0003;
+        let t = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.012;
+            group.position.x += (mx - group.position.x) * 0.04;
+            group.position.y += (-my - group.position.y) * 0.04;
+            orbs.forEach((orb) => {
+                orb.position.y = orb.userData.baseY + Math.sin(t + orb.userData.phase) * 0.6;
+                orb.position.x = orb.userData.baseX + Math.cos(t * 0.7 + orb.userData.phase) * 0.35;
+            });
             renderer.render(scene, camera);
         }
-        animateBg();
+        animate();
     })();
 
-    // 2. Interactive 3D Multi-Ring Holographic Reactor Core
-    (function () {
-        const box = document.getElementById("stageBox");
-        const canvas = document.getElementById("stage-3d-canvas");
-        if (!box || !canvas || typeof THREE === "undefined") return;
-
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, 0.1, 100);
-        camera.position.z = 16;
-
-        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-        renderer.setSize(box.clientWidth, box.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-        const group = new THREE.Group();
-        scene.add(group);
-
-        // Outer Emerald Torus Knot
-        const knot = new THREE.Mesh(
-            new THREE.TorusKnotGeometry(3.1, 0.78, 160, 24),
-            new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.42 })
-        );
-        group.add(knot);
-
-        // Inner Violet Crystal Core
-        const crystal = new THREE.Mesh(
-            new THREE.IcosahedronGeometry(1.75, 1),
-            new THREE.MeshBasicMaterial({ color: 0xa78bfa, wireframe: true, transparent: true, opacity: 0.78 })
-        );
-        group.add(crystal);
-
-        // Gyroscope Rings
-        const ring1 = new THREE.Mesh(
-            new THREE.TorusGeometry(5.0, 0.045, 16, 120),
-            new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.6 })
-        );
-        ring1.rotation.x = Math.PI / 2.5;
-        group.add(ring1);
-
-        const ring2 = new THREE.Mesh(
-            new THREE.TorusGeometry(5.6, 0.035, 16, 120),
-            new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.5 })
-        );
-        ring2.rotation.y = Math.PI / 3;
-        group.add(ring2);
-
-        let mx = 0, my = 0;
-        box.addEventListener("mousemove", (e) => {
-            const r = box.getBoundingClientRect();
-            mx = ((e.clientX - r.left) / r.width - 0.5) * 2.5;
-            my = ((e.clientY - r.top) / r.height - 0.5) * 2.5;
+    // 2. 3D Tilt on Cards
+    document.querySelectorAll(".tilt-3d").forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+            const r = card.getBoundingClientRect();
+            const rx = ((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -3.5;
+            const ry = ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * 3.5;
+            card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(5px)`;
         });
-
-        window.addEventListener("resize", () => {
-            if (!box.clientWidth) return;
-            camera.aspect = box.clientWidth / box.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(box.clientWidth, box.clientHeight);
-        });
-
-        function animateCore() {
-            requestAnimationFrame(animateCore);
-            knot.rotation.y += 0.007;
-            knot.rotation.x += 0.0035;
-            crystal.rotation.y -= 0.015;
-            ring1.rotation.z += 0.011;
-            ring2.rotation.x -= 0.009;
-
-            group.rotation.y += (mx - group.rotation.y) * 0.06;
-            group.rotation.x += (my - group.rotation.x) * 0.06;
-            renderer.render(scene, camera);
-        }
-        animateCore();
-    })();
-
-    // 3. 3D Tilt on Hero Cards
-    document.querySelectorAll(".tilt-card").forEach((el) => {
-        el.addEventListener("mousemove", (e) => {
-            const r = el.getBoundingClientRect();
-            const rx = ((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -3.2;
-            const ry = ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * 3.2;
-            el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-        });
-        el.addEventListener("mouseleave", () => {
-            el.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+        card.addEventListener("mouseleave", () => {
+            card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0px)";
         });
     });
 
-    // 4. Live Interactive Simulator
-    const simContract = document.getElementById("simContract");
-    const simBillRange = document.getElementById("simBillRange");
-    function updateSim() {
-        const base = parseInt(simContract.value, 10);
-        const bill = parseInt(simBillRange.value, 10);
-        const pct = Math.min(97, Math.max(5, Math.round(base + (bill - 60) * 0.18)));
-        document.getElementById("simBillText").textContent = "$" + bill;
-        document.getElementById("simArrText").textContent = "$" + (bill * 12).toLocaleString() + " / year";
+    // 3. Interactive Live Risk Preview
+    const cSim = document.getElementById("homeContractSim");
+    const bSim = document.getElementById("homeBillSim");
+    function updateHomeSim() {
+        if (!cSim || !bSim) return;
+        const base = parseInt(cSim.value, 10);
+        const bill = parseInt(bSim.value, 10);
+        const pct = Math.min(96, Math.max(6, Math.round(base + (bill - 65) * 0.16)));
 
-        const badge = document.getElementById("simRiskBadge");
+        document.getElementById("homeBillVal").textContent = "$" + bill + " / mo";
+        document.getElementById("homeArrVal").textContent = "$" + (bill * 12).toLocaleString() + " / yr";
+
+        const tag = document.getElementById("homeRiskTag");
+        const act = document.getElementById("homeActionVal");
         if (pct >= 65) {
-            badge.className = "risk-pill-high mono";
-            badge.textContent = pct + "% HIGH RISK";
+            tag.className = "risk-tag tag-high mono";
+            tag.textContent = pct + "% High";
+            act.textContent = "Recommended: Offer 15% discount to convert to a 1-Year contract.";
         } else if (pct >= 30) {
-            badge.className = "risk-pill-med mono";
-            badge.textContent = pct + "% MEDIUM RISK";
+            tag.className = "risk-tag tag-medium mono";
+            tag.textContent = pct + "% Medium";
+            act.textContent = "Recommended: Bundle 90-day free Tech Support & Online Security.";
         } else {
-            badge.className = "risk-pill-low mono";
-            badge.textContent = pct + "% LOW RISK";
+            tag.className = "risk-tag tag-low mono";
+            tag.textContent = pct + "% Low";
+            act.textContent = "Healthy account: Eligible for loyalty referral rewards.";
         }
     }
-    simContract.addEventListener("change", updateSim);
-    simBillRange.addEventListener("input", updateSim);
+    if (cSim) cSim.addEventListener("change", updateHomeSim);
+    if (bSim) bSim.addEventListener("input", updateHomeSim);
 </script>
-
 </body>
 </html>
